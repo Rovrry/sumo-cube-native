@@ -1,0 +1,41 @@
+[
+  {
+    "id": "wr-xuanyi-geng-251",
+    "title": "耿暄一 · 2.51s（2026 3×3 单次世界纪录）",
+    "holder": "Xuanyi Geng (耿暄一)",
+    "competition": "Guangzhou Grand Open 2026",
+    "date": "2026-10-04",
+    "timeMs": 2510,
+    "tps": 12.75,
+    "scramble": "B2 D2 B2 D R2 U' F2 D' U' B' D2 B2 U2 R2 D F D' F2 R",
+    "inspection": "x' z'",
+    "solution": "U' r' R2 U' R2' D' R2 U R' U' D' R' U' R L' U' L R' U R U R' U2' R U R D R' U2 R D' R'",
+    "summary": "32 步极速 XXCross + ZBLL 一步到位，平均每秒 12.75 步"
+  },
+  {
+    "id": "wr-max-park-313",
+    "title": "Max Park · 3.13s（2023 经典世界纪录）",
+    "holder": "Max Park",
+    "competition": "Pride in Long Beach 2023",
+    "date": "2023-06-11",
+    "timeMs": 3130,
+    "tps": 10.54,
+    "scramble": "D R' U2 F2 D U' B2 R2 L' F U' B2 U2 F L F' D'",
+    "inspection": "x2",
+    "solution": "R' D2 R' D L' U L D R' U' R D L U' L' U' R U R' d R' U' R r' U' R U' R' U2 r U",
+    "summary": "33 步经典 CFOP 行云流水，顶层 OLL 后直接跳 PLL"
+  },
+  {
+    "id": "wr-yusheng-du-347",
+    "title": "杜宇生 · 3.47s（2018 传奇世界纪录）",
+    "holder": "Yusheng Du (杜宇生)",
+    "competition": "Wuhu Open 2018",
+    "date": "2018-11-24",
+    "timeMs": 3470,
+    "tps": 7.78,
+    "scramble": "F U2 L2 B2 F' U L2 U R2 D2 L' B L2 B' R2 U2",
+    "inspection": "z y",
+    "solution": "U R2 U' F' L F' U' L' U' R U R2 U R U2 R' U R U R' U' R U' R' U2 R U",
+    "summary": "保持四年半的传奇 27 步纪录，XXCross 顺手衔接 OLLCP 跳 PLL"
+  }
+]

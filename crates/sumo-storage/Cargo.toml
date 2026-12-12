@@ -1,0 +1,22 @@
+[package]
+name = "sumo-storage"
+description = "SQLite (WAL + FTS5) persistence and ExportPayloadV1 backup codec for SuMo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sumo-core = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+base64 = { workspace = true }
+
+[lints]
+workspace = true

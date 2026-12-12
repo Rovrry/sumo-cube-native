@@ -1,0 +1,19 @@
+[package]
+name = "sumo-core"
+description = "Pure domain engine for SuMo (cube simulator, formula validator, presets, SVG sanitizer, timer)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+base64 = { workspace = true }
+rand = { workspace = true }
+roxmltree = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

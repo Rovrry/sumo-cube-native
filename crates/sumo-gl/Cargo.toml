@@ -1,0 +1,14 @@
+[package]
+name = "sumo-gl"
+description = "OpenGL / GLES 3.0 hardware-accelerated MagLev 3D cube renderer for SuMo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+sumo-core = { workspace = true }
+
+[lints]
+workspace = true

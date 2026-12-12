@@ -1,0 +1,49 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/sumo-core",
+  "crates/sumo-storage",
+  "crates/sumo-services",
+  "crates/sumo-gl",
+  "crates/sumo-app",
+]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+license = "MIT"
+authors = ["SuMo Contributors"]
+repository = "https://github.com/Rovrry/sumo-cube-native"
+
+[workspace.dependencies]
+sumo-core = { path = "crates/sumo-core" }
+sumo-storage = { path = "crates/sumo-storage" }
+sumo-services = { path = "crates/sumo-services" }
+sumo-gl = { path = "crates/sumo-gl" }
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+rusqlite = { version = "0.44", features = ["modern_sqlite"] }
+roxmltree = "0.21"
+chrono = "0.4"
+rand = "0.10"
+base64 = "0.23"
+gtk4 = { version = "0.11", features = ["v4_14"] }
+libadwaita = { version = "0.9", features = ["v1_5"] }
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "warn"
+dbg_macro = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = "s"
+strip = "symbols"
+panic = "abort"

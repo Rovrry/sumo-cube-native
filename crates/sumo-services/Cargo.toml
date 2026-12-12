@@ -1,0 +1,14 @@
+[package]
+name = "sumo-services"
+description = "Linux system services for SuMo (BLE smart cube, phone gyro, AI gateway, video export, audio)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+sumo-core = { workspace = true }
+
+[lints]
+workspace = true

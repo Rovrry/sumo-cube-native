@@ -1,0 +1,23 @@
+# Rust / Cargo build outputs
+/target
+**/*.rs.bk
+
+# Packaging outputs
+*.deb
+*.AppImage
+*.tar.gz
+
+# Superpowers scratch ledger
+.superpowers/
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# Local IDE / env overrides
+.env*
+.vscode/
+.idea/

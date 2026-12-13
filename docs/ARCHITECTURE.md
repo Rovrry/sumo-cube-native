@@ -5,12 +5,12 @@
 SuMo v2.0 is organized as a 5-crate Rust Workspace (`Cargo.toml`, `resolver = "2"`, Rust `2021` edition) targeting a pure-offline native Linux desktop experience with strict separation between domain logic, persistence, OS integration, 3D rendering, and the GTK4 UI shell:
 
 ```text
-crates/sumo-app/      -> GTK4 / libadwaita binary (`sumo-cube`, `io.github.rovrry.sumo-cube`) [Phase 1 skeleton]
-crates/sumo-gl/       -> Hardware-accelerated OpenGL / GLES 3.0 3D cube renderer           [Phase 1 skeleton]
-crates/sumo-services/ -> Linux system integration services                                  [Phase 1 skeleton]
+crates/sumo-app/      -> GTK4 / libadwaita binary (`sumo-cube`, `io.github.rovrry.sumo-cube`) [Phase 2 complete]
+crates/sumo-gl/       -> Hardware-accelerated OpenGL / GLES 3.0 3D cube renderer           [Phase 2 complete]
+crates/sumo-services/ -> Linux system integration services (BLE / desktop integration)       [Phase 3 planned]
 crates/sumo-storage/  -> SQLite (WAL + FTS5) persistence, 344-case seeding & backup codec   [Phase 1 complete]
 crates/sumo-core/     -> Pure domain engine (zero GUI / zero OS side effects)               [Phase 1 complete]
-assets/               -> Bundled move SVGs (`cube-moves/`), hicolor icons, and `presets/*.json`
+assets/               -> Move SVGs (`cube-moves/`), icons, `presets/*.json`, `styles/base.css`
 tools/                -> `check_privacy.py` (Zero-PII gate) and `bench_memory.sh` (PSS/RSS sampler)
 ```
 
@@ -18,7 +18,7 @@ Workspace-wide lints in `Cargo.toml` enforce `clippy::unwrap_used = "deny"`, `cl
 
 > **Previous Edition:** The earlier Electron + Vue 3 + Dexie edition is maintained separately at `https://github.com/Rovrry/sumo-cube`.
 
-## 2. Phase 1 Crate Breakdown
+## 2. Crate Breakdown
 
 ### 2.1 `crates/sumo-core` (Pure Domain Engine)
 
@@ -53,9 +53,34 @@ Workspace-wide lints in `Cargo.toml` enforce `clippy::unwrap_used = "deny"`, `cl
   - Exports and imports standard `ExportPayloadV1` JSON (`schemaVersion: 1`, `app: "cubebase-linux"`) and adapts legacy flat CubeBase JSON backups.
   - Validates payloads before creating an automatic pre-import safety snapshot in `backups` and sanitizes all imported SVGs/images inside a single transaction.
 
-### 2.3 Phase 2+ Skeleton Crates
+### 2.3 `crates/sumo-gl` (OpenGL / GLES 3.0 MagLev 3D Renderer — Phase 2 Complete)
 
-- `crates/sumo-services`, `crates/sumo-gl`, and `crates/sumo-app` currently provide workspace wiring and placeholder entry points for subsequent desktop UI, 3D OpenGL rendering, and Linux service integration phases.
+- **Math & Procedural Geometry (`src/math.rs`, `src/mesh.rs`)**:
+  - Column-major `Mat4` projections, view matrices, and quaternion rotation conversions.
+  - Procedural `MeshData` builders for Florian rounded cubies, stickers, X-Ray MagLev rings/core sphere/struts, and 3D move direction arrows.
+- **Shader & Back-to-Front Renderer (`src/renderer.rs`, `src/offscreen.rs`)**:
+  - Runtime OpenGL 3.3 Core / GLES 3.0 shader profile detection (`detect_shader_profile`) and `MaglevRenderer` supporting solid and translucent X-Ray depth-sorted passes (`sort_instances_back_to_front`), plus `OffscreenTarget` for headless FBO verification.
+- **On-Demand Scene State (`src/scene.rs`)**:
+  - `MaglevSceneState` drives step-by-step / continuous algorithm playback, speed presets, trackball quaternion drag, SLERP view reset, WCA 24-orientation palettes, and stage grey-out masks (`CubeStageMask`), exposing `is_animating()` so `sumo-app` runs tick callbacks strictly when animating.
+
+### 2.4 `crates/sumo-app` (GTK4 / libadwaita Desktop Workbench — Phase 2 Complete)
+
+- **Configuration, State & Theme (`src/config.rs`, `src/app_state.rs`, `src/theme.rs`, `src/svg_cache.rs`, `src/move_assets.rs`)**:
+  - XDG Base Directory paths (`$XDG_DATA_HOME/sumo-cube/sumo.db`, `$XDG_CONFIG_HOME/sumo-cube/config.toml`) with atomic TOML writes.
+  - Shared `AppState` pub/sub store, 8 MiB byte-budgeted `SvgTextureCache` LRU, 228-move SVG path resolver/normalizer, and hot-reloadable Light/Dark + 5-accent CSS theme engine (`Mono`, `Cobalt`, `Teal`, `Indigo`, `Amber`).
+- **3-Pane Algorithm Library Workbench (`src/ui/workbench/`)**:
+  - Collapsible module/set tree (`sidebar.rs`) with mastery progress bars, virtualized `GtkGridView` (`state_grid.rs`) with 24 WCA bottom/front color orientation pills, mastery/keyword filtering, and 3-tier card scaling, plus `detail_pane.rs` with move SVG strips, `Inverse` / `Mirror L↔R` / `Rotate Y` previews, and modal `formula_editor.rs`.
+- **3D MagLev Player, Cairo Legend Painter & `Ctrl+K` Search (`src/ui/cube3d_widget.rs`, `src/ui/legend_painter.rs`, `src/ui/search_dialog.rs`)**:
+  - Persistent `GtkGLArea` 3D viewport via runtime `libGL` / `libEGL` resolution (`gl_loader.rs`), strict zero-idle-CPU `add_tick_callback`, and graceful non-GL fallback card.
+  - Interactive Cairo legend painter with SVG template hitboxes, `sanitize_svg` export, and magic-byte validated PNG/JPEG/WebP or sanitized SVG import.
+  - Window-wide `Ctrl+K` SQLite FTS5 search modal supporting apostrophes (`R' U2`) and CJK queries with instant jump-to-state navigation.
+- **WCA 1.0s Hold Timer & Settings (`src/ui/timer_view.rs`, `src/ui/settings_view.rs`, `src/ui/about_dialog.rs`, `src/ui/window.rs`)**:
+  - Dedicated `TimerView` supporting 2×2/3×3/4×4 WCA random scrambles, 1.0s hold (red arming -> green ready -> release start) and instant trigger modes, Spacebar key-repeat and text-input/modal focus guards, strict zero-idle-CPU tick lifecycle (`Holding`/`Running` only, cancelled on `Ready`/`Stopped`/`Idle` or tab switch), Count/Best/Ao5/Ao12/Mean stats, persisted `+2`/`DNF`/delete actions, and lightweight PB `adw::Toast` alerts.
+  - Settings page with bilingual `zh-CN`/`en-US` switcher, theme/accent/card-scale controls, snapshot history, and `ExportPayloadV1` JSON backup import/export.
+
+### 2.5 `crates/sumo-services` & Packaging (Phase 3 Planned)
+
+- `crates/sumo-services` provides workspace wiring for upcoming Linux system integration services (CubeBridge BLE smart-cube support, desktop/system services) and `.deb` packaging (`cargo deb -p sumo-app`) planned for Phase 3.
 
 ## 3. Security & Privacy Boundaries
 
@@ -68,13 +93,14 @@ Workspace-wide lints in `Cargo.toml` enforce `clippy::unwrap_used = "deny"`, `cl
 
 ## 4. Verification Gates & Tooling
 
-Run the full Phase 1 verification suite from the repository root (ensure `$HOME/.cargo/bin` is on `PATH`):
+Run the full Phase 2 verification suite and release build from the repository root (ensure `$HOME/.cargo/bin` is on `PATH`):
 
 ```bash
 python3 tools/check_privacy.py
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo build --release -p sumo-app
 ```
 
 Equivalent `Justfile` recipes:

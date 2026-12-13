@@ -31,6 +31,10 @@ rand = "0.10"
 base64 = "0.23"
 gtk4 = { version = "0.11", features = ["v4_14"] }
 libadwaita = { version = "0.9", features = ["v1_5"] }
+glow = "0.18"
+bytemuck = { version = "1", features = ["derive"] }
+toml = "0.8"
+libloading = "0.8"
 
 [workspace.lints.cargo]
 unused_workspace_dependencies = "allow"

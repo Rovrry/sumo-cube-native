@@ -929,3 +929,78 @@ fn test_backup_import_normalizes_blank_formulas_letter_fallback_hex_and_trimmed_
         .iter()
         .any(|li| li.key == "4x4_Rw" && li.mode == CubeMode::Cube4x4 && li.letter == "Rw"));
 }
+
+#[test]
+fn test_restore_presets_after_clearing_version_to_empty_restores_deleted_state_and_keeps_mastery() {
+    let mut storage = Storage::open_in_memory().expect("open memory storage");
+    storage.seed_mode(CubeMode::Cube3x3).expect("seed 3x3");
+
+    let mods = storage
+        .list_modules(CubeMode::Cube3x3)
+        .expect("list 3x3 modules");
+    let first_mod_id = mods[0].id.expect("module id");
+    let sets = storage.list_sets(first_mod_id).expect("list sets");
+    let all_set = sets
+        .iter()
+        .find(|s| s.entity_type == EntityType::BuiltIn)
+        .expect("built-in all set");
+    let states = storage
+        .list_states_in_set(all_set.id.expect("set id"))
+        .expect("list states");
+
+    let untouched_id = states[0].id.expect("untouched state id");
+    let deleted_state = &states[1];
+    let deleted_id = deleted_state.id.expect("deleted state id");
+    let deleted_code = deleted_state.code.clone();
+
+    let untouched_formulas = storage
+        .list_formulas_for_state(untouched_id)
+        .expect("list untouched formulas");
+    let primary_fid = untouched_formulas
+        .iter()
+        .find(|f| !f.is_scramble)
+        .and_then(|f| f.id)
+        .expect("primary non-scramble formula id");
+    assert!(storage
+        .toggle_formula_mastered(primary_fid)
+        .expect("mark mastered"));
+
+    // Delete a built-in state; without clearing preset_version_3x3, seed_mode short-circuits.
+    storage
+        .delete_state_permanently(deleted_id)
+        .expect("delete built-in state");
+    assert_eq!(
+        count_states_for_mode(&storage, CubeMode::Cube3x3).expect("count after delete"),
+        301
+    );
+    let short_circuit = storage.seed_mode(CubeMode::Cube3x3).expect("short circuit");
+    assert_eq!(short_circuit.added_states, 0);
+
+    // Clear preset_version_3x3 to "" (matching SettingsView::handle_restore_presets) and re-seed.
+    storage
+        .set_setting("preset_version_3x3", "")
+        .expect("clear preset_version_3x3");
+    let restored = storage
+        .seed_mode(CubeMode::Cube3x3)
+        .expect("restore presets");
+    assert_eq!(restored.added_states, 1);
+    assert!(restored.version_updated);
+    assert_eq!(
+        count_states_for_mode(&storage, CubeMode::Cube3x3).expect("count after restore"),
+        302
+    );
+    assert!(!storage
+        .get_setting("preset_version_3x3")
+        .expect("read restored version")
+        .unwrap_or_default()
+        .is_empty());
+
+    // Deleted built-in state is back and searchable, while user mastery on untouched state remains.
+    let restored_hits = storage
+        .search_states_fts(Some(CubeMode::Cube3x3), &deleted_code, 10)
+        .expect("search restored state");
+    assert!(restored_hits.iter().any(|h| h.code == deleted_code));
+    assert!(storage
+        .is_state_mastered(untouched_id)
+        .expect("untouched state keeps user mastery"));
+}

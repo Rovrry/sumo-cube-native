@@ -9,6 +9,9 @@ repository.workspace = true
 
 [dependencies]
 sumo-core = { workspace = true }
+glow = { workspace = true }
+bytemuck = { workspace = true }
+thiserror = { workspace = true }
 
 [lints]
 workspace = true

@@ -1,0 +1,463 @@
+/* SuMo Native Linux Workbench Base GTK4 Stylesheet */
+
+window.sumo-window {
+    background-color: @sumo_bg_canvas;
+    color: @sumo_text_primary;
+}
+
+.sumo-canvas {
+    background-color: @sumo_bg_canvas;
+    color: @sumo_text_primary;
+}
+
+.sumo-sidebar {
+    background-color: @sumo_bg_sidebar;
+    border-right: 1px solid @sumo_border_subtle;
+}
+
+.sumo-card {
+    background-color: @sumo_bg_surface;
+    color: @sumo_text_primary;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transition: background-color 150ms ease, border-color 140ms ease, box-shadow 150ms ease;
+}
+
+.sumo-card:hover {
+    border-color: @sumo_border_strong;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.sumo-card.selected {
+    border-color: @sumo_accent;
+    box-shadow: 0 0 0 1px @sumo_accent;
+}
+
+.sumo-pref-group {
+    background-color: @sumo_bg_surface;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 14px;
+    padding: 16px;
+}
+
+.sumo-placeholder-card {
+    background-color: @sumo_bg_surface;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 16px;
+    padding: 28px;
+}
+
+.sumo-formula-strip {
+    font-family: "JetBrains Mono", "Fira Code", "Ubuntu Mono", monospace;
+    background-color: @sumo_bg_surface_muted;
+    color: @sumo_text_primary;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+
+.sumo-pill {
+    border-radius: 9999px;
+    padding: 3px 10px;
+    border: 1px solid @sumo_border_subtle;
+    background-color: @sumo_bg_surface_muted;
+    color: @sumo_text_secondary;
+    font-size: 0.85em;
+    font-weight: 600;
+    transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.sumo-pill-accent {
+    background-color: @sumo_accent_soft;
+    color: @sumo_accent;
+    border-color: alpha(@sumo_accent, 0.35);
+}
+
+.sumo-wca-pill {
+    min-width: 24px;
+    min-height: 24px;
+    border-radius: 9999px;
+    border: 1px solid @sumo_border_strong;
+    padding: 0;
+}
+
+.sumo-wca-pill.selected {
+    outline: 2px solid @sumo_accent;
+    outline-offset: 2px;
+}
+
+.sumo-segmented {
+    background-color: @sumo_bg_surface_muted;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 10px;
+    padding: 3px;
+}
+
+.sumo-btn-primary {
+    background-color: @sumo_accent;
+    color: @sumo_accent_fg;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-weight: 600;
+    transition: background-color 130ms ease, opacity 130ms ease;
+}
+
+.sumo-btn-primary:hover {
+    background-color: @sumo_accent_hover;
+}
+
+.sumo-btn-ghost {
+    background-color: transparent;
+    color: @sumo_text_secondary;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 8px;
+    padding: 6px 12px;
+    transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+
+.sumo-btn-ghost:hover {
+    background-color: @sumo_bg_hover;
+    color: @sumo_text_primary;
+    border-color: @sumo_border_strong;
+}
+
+.sumo-secondary {
+    color: @sumo_text_secondary;
+}
+
+.sumo-muted {
+    color: @sumo_text_muted;
+}
+
+button:focus-visible,
+entry:focus-visible,
+row:focus-visible {
+    outline: 2px solid @sumo_focus_ring;
+    outline-offset: 2px;
+}
+
+.sumo-section-title {
+    font-size: 0.85em;
+    font-weight: 700;
+    color: @sumo_text_muted;
+    letter-spacing: 0.03em;
+}
+
+.sumo-folder-header {
+    padding: 4px 6px;
+    border-radius: 8px;
+}
+
+.sumo-folder-title {
+    font-weight: 700;
+    font-size: 0.9em;
+    color: @sumo_text_secondary;
+}
+
+.sumo-sidebar-row {
+    border-radius: 9px;
+    padding: 2px;
+    border: 1px solid transparent;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.sumo-sidebar-row:hover {
+    background-color: @sumo_bg_hover;
+}
+
+.sumo-sidebar-row.selected {
+    background-color: @sumo_accent_soft;
+    border-color: alpha(@sumo_accent, 0.35);
+}
+
+.sumo-mini-progress trough {
+    min-height: 4px;
+    border-radius: 9999px;
+    background-color: @sumo_bg_surface_muted;
+}
+
+.sumo-mini-progress progress {
+    min-height: 4px;
+    border-radius: 9999px;
+    background-color: @sumo_accent;
+}
+
+.sumo-seg-btn {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: none;
+    background-color: transparent;
+    color: @sumo_text_secondary;
+    font-weight: 600;
+    font-size: 0.9em;
+}
+
+.sumo-seg-btn:checked {
+    background-color: @sumo_bg_surface;
+    color: @sumo_text_primary;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.sumo-wca-pill:checked {
+    outline: 2px solid @sumo_accent;
+    outline-offset: 2px;
+}
+
+.sumo-grid-toolbar {
+    border-bottom: 1px solid @sumo_border_subtle;
+    padding-bottom: 8px;
+}
+
+.sumo-state-grid {
+    padding: 10px;
+}
+
+.sumo-state-grid > child {
+    padding: 5px;
+    border-radius: 14px;
+    background-color: transparent;
+}
+
+.sumo-state-grid > child:selected .sumo-card {
+    border-color: @sumo_accent;
+    box-shadow: 0 0 0 1px @sumo_accent;
+}
+
+.sumo-card-compact {
+    padding: 8px;
+}
+
+.sumo-card-comfortable {
+    padding: 12px;
+}
+
+.sumo-card-large {
+    padding: 14px;
+}
+
+.sumo-card-title {
+    font-weight: 700;
+    font-size: 0.96em;
+}
+
+.sumo-detail-pane {
+    border-left: 1px solid @sumo_border_subtle;
+}
+
+.sumo-cube3d-slot {
+    background-color: @sumo_bg_surface;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 14px;
+}
+
+.sumo-move-tile {
+    background-color: @sumo_bg_surface_muted;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 8px;
+    padding: 4px 5px;
+}
+
+.sumo-badge-success {
+    background-color: rgba(34, 197, 94, 0.16);
+    color: #15803d;
+    border-color: rgba(34, 197, 94, 0.35);
+}
+
+.sumo-btn-danger {
+    background-color: rgba(239, 68, 68, 0.12);
+    color: #dc2626;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: 600;
+}
+
+.sumo-btn-danger:hover {
+    background-color: rgba(239, 68, 68, 0.20);
+}
+
+.sumo-keypad-btn {
+    font-family: "JetBrains Mono", "Fira Code", "Ubuntu Mono", monospace;
+    font-weight: 600;
+    min-height: 28px;
+    padding: 3px 6px;
+    border-radius: 7px;
+}
+
+.sumo-validation-ok {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.sumo-validation-err {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+.sumo-cube3d-canvas {
+    border-top-left-radius: 13px;
+    border-top-right-radius: 13px;
+}
+
+.sumo-cube3d-toolbar {
+    border-top: 1px solid @sumo_border_subtle;
+    padding: 6px 8px;
+}
+
+.sumo-mini-btn {
+    min-height: 26px;
+    min-width: 26px;
+    padding: 2px 7px;
+    border-radius: 7px;
+    font-size: 0.82em;
+    font-weight: 600;
+}
+
+.sumo-painter-canvas {
+    background-color: @sumo_bg_surface_muted;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 12px;
+}
+
+.sumo-palette-swatch {
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 9999px;
+    border: 2px solid @sumo_border_strong;
+    padding: 0;
+}
+
+.sumo-palette-swatch:checked {
+    outline: 2px solid @sumo_accent;
+    outline-offset: 2px;
+}
+
+.sumo-search-row {
+    padding: 8px 10px;
+    border-radius: 10px;
+}
+
+/* WCA Speedcubing Timer View */
+.sumo-timer-toolbar {
+    border-bottom: 1px solid @sumo_border_subtle;
+    padding: 10px 14px;
+}
+
+.sumo-timer-sidebar {
+    background-color: @sumo_bg_sidebar;
+    border-left: 1px solid @sumo_border_subtle;
+}
+
+.sumo-timer-scramble {
+    font-family: "JetBrains Mono", "Fira Code", "Ubuntu Mono", monospace;
+    font-size: 1.12em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: @sumo_text_primary;
+}
+
+.sumo-timer-pad {
+    background-color: @sumo_bg_surface;
+    border: 2px solid @sumo_border_subtle;
+    border-radius: 18px;
+    padding: 24px;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.sumo-timer-pad.sumo-timer-holding {
+    border-color: #ef4444;
+    background-color: rgba(239, 68, 68, 0.08);
+}
+
+.sumo-timer-pad.sumo-timer-ready {
+    border-color: #22c55e;
+    background-color: rgba(34, 197, 94, 0.10);
+}
+
+.sumo-timer-pad.sumo-timer-running {
+    border-color: @sumo_accent;
+}
+
+.sumo-timer-clock {
+    font-family: "JetBrains Mono", "Fira Code", "Ubuntu Mono", monospace;
+    font-size: 4.4em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: @sumo_text_primary;
+}
+
+.sumo-timer-holding .sumo-timer-clock {
+    color: #dc2626;
+}
+
+.sumo-timer-ready .sumo-timer-clock {
+    color: #16a34a;
+}
+
+.sumo-timer-running .sumo-timer-clock {
+    color: @sumo_accent;
+}
+
+.sumo-timer-hold-bar trough {
+    min-height: 6px;
+    border-radius: 9999px;
+    background-color: @sumo_bg_surface_muted;
+}
+
+.sumo-timer-hold-bar progress {
+    min-height: 6px;
+    border-radius: 9999px;
+    background-color: @sumo_accent;
+}
+
+.sumo-timer-hold-bar.holding progress {
+    background-color: #dc2626;
+}
+
+.sumo-timer-hold-bar.ready progress {
+    background-color: #16a34a;
+}
+
+.sumo-timer-stat-card {
+    background-color: @sumo_bg_surface;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+
+.sumo-timer-stat-value {
+    font-family: "JetBrains Mono", "Fira Code", "Ubuntu Mono", monospace;
+    font-size: 1.05em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: @sumo_text_primary;
+}
+
+.sumo-timer-history-time {
+    font-family: "JetBrains Mono", "Fira Code", "Ubuntu Mono", monospace;
+    font-size: 1.02em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.sumo-timer-penalty-btn {
+    min-height: 24px;
+    padding: 2px 8px;
+    border-radius: 7px;
+    font-size: 0.8em;
+    font-weight: 700;
+}
+
+.sumo-timer-penalty-plus2:checked {
+    background-color: rgba(245, 158, 11, 0.20);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.50);
+}
+
+.sumo-timer-penalty-dnf:checked {
+    background-color: rgba(239, 68, 68, 0.16);
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.45);
+}

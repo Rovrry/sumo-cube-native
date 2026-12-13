@@ -4,6 +4,7 @@ pub mod app_state;
 pub mod config;
 pub mod gl_loader;
 pub mod move_assets;
+pub mod runtime;
 pub mod svg_cache;
 pub mod theme;
 pub mod ui;

@@ -10,6 +10,7 @@ use gtk4::prelude::*;
 use gtk4::{gdk, glib};
 use libadwaita as adw;
 use libadwaita::prelude::*;
+use sumo_core::analyzer::SolveAnalysisInput;
 use sumo_core::timer::{
     compute_timer_stats, effective_solve_time_ms, format_timer_ms, generate_scramble,
     HOLD_THRESHOLD_MS,
@@ -18,8 +19,11 @@ use sumo_core::{
     AppLocale, CubeMode, SolvePenalty, SolveRecord, SolveSource, TimerMachine, TimerPhase,
     TimerStartMode, TimerStats,
 };
+use sumo_services::audio::{play_sound_cue, SoundCue};
 
 use crate::app_state::{AppState, StateEvent};
+use crate::config::AiSettingsConfig;
+use crate::ui::ai_report_dialog::open_ai_report_dialog;
 use crate::ui::dialogs::{clear_box_children, show_toast, tr};
 
 const STATS_CARD_COUNT_LIMIT: usize = 200;
@@ -290,6 +294,39 @@ impl TimerInputController {
     }
 }
 
+/// Returns `true` when `solve` is a 3×3 solve carrying both non-empty scramble and solution moves.
+pub fn is_solve_ai_analyzable(solve: &SolveRecord) -> bool {
+    solve.cube_mode == CubeMode::Cube3x3
+        && !solve.scramble.trim().is_empty()
+        && solve
+            .solution
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+}
+
+/// Builds a [`SolveAnalysisInput`] from a persisted 3×3 [`SolveRecord`] when both scramble and solution are present.
+pub fn solve_record_to_analysis_input(
+    solve: &SolveRecord,
+    solve_num: usize,
+    ai_cfg: &AiSettingsConfig,
+) -> Option<SolveAnalysisInput> {
+    if !is_solve_ai_analyzable(solve) {
+        return None;
+    }
+
+    let time_str = format_timer_ms(Some(solve.time_ms), solve.penalty);
+    Some(SolveAnalysisInput {
+        title: format!("#{solve_num} · {time_str}"),
+        scramble: solve.scramble.clone(),
+        inspection: None,
+        solution: solve.solution.clone().unwrap_or_default(),
+        total_duration_ms: solve.time_ms,
+        move_timestamps_ms: None,
+        pause_threshold_mode: ai_cfg.pause_threshold_mode,
+        custom_pause_threshold_ms: Some(ai_cfg.custom_pause_threshold_ms),
+    })
+}
+
 /// Returns `true` if `new_solve` is non-DNF and strictly beats the previous best non-DNF solve
 /// time in `previous_solves` for the same `CubeMode`.
 pub fn is_new_personal_best(previous_solves: &[SolveRecord], new_solve: &SolveRecord) -> bool {
@@ -432,9 +469,13 @@ pub struct TimerView {
     inner: Rc<TimerViewInner>,
 }
 
+type AiReportCallback = Rc<dyn Fn(SolveAnalysisInput)>;
+
 struct TimerViewInner {
+    root_weak: glib::WeakRef<gtk4::Box>,
     state: AppState,
     toast_weak: glib::WeakRef<adw::ToastOverlay>,
+    on_open_ai_report: RefCell<Option<AiReportCallback>>,
     epoch: Instant,
     controller: RefCell<TimerInputController>,
     tick_id: RefCell<Option<gtk4::TickCallbackId>>,
@@ -763,8 +804,10 @@ impl TimerView {
         scramble_label.set_text(&initial_scramble);
 
         let inner = Rc::new(TimerViewInner {
+            root_weak: root.downgrade(),
             state: state.clone(),
             toast_weak: toast_overlay.downgrade(),
+            on_open_ai_report: RefCell::new(None),
             epoch: Instant::now(),
             controller: RefCell::new(TimerInputController::new(cfg.timer_start_mode)),
             tick_id: RefCell::new(None),
@@ -889,6 +932,11 @@ impl TimerView {
     /// Returns the root GTK widget for mounting inside `MainWindow`'s `ViewStack`.
     pub fn widget(&self) -> gtk4::Widget {
         self.root.clone().upcast()
+    }
+
+    /// Registers a callback invoked when the user clicks "AI 复盘" on a 3×3 history row.
+    pub fn set_on_open_ai_report(&self, cb: Rc<dyn Fn(SolveAnalysisInput)>) {
+        *self.inner.on_open_ai_report.borrow_mut() = Some(cb);
     }
 
     /// Activates or deactivates the timer view when switching `adw::ViewStack` pages.
@@ -1249,7 +1297,11 @@ fn ensure_tick_loop(inner: &Rc<TimerViewInner>) {
         }
 
         let now_ms = inner_ref.monotonic_ms();
+        let prev_phase = inner_ref.controller.borrow().phase();
         let phase = inner_ref.controller.borrow_mut().on_tick(now_ms);
+        if !matches!(prev_phase, TimerPhase::Ready) && matches!(phase, TimerPhase::Ready) {
+            play_sound_cue(SoundCue::TimerReady, inner_ref.state.config().sound_enabled);
+        }
         update_clock_and_phase_ui(&inner_ref, phase, now_ms);
 
         if inner_ref.controller.borrow().needs_tick() {
@@ -1456,10 +1508,12 @@ fn finalize_solve(inner: &Rc<TimerViewInner>, elapsed_ms: u64) {
         (prev, res)
     };
 
+    let sound_enabled = inner.state.config().sound_enabled;
     match add_res {
         Ok(new_id) => {
             inner.latest_solve_id.set(Some(new_id));
             if is_new_personal_best(&prev_solves, &new_solve) {
+                play_sound_cue(SoundCue::RecordFanfare, sound_enabled);
                 let formatted = format_timer_ms(Some(elapsed_ms), SolvePenalty::Ok);
                 let toast_msg = if locale == AppLocale::EnUs {
                     format!("New Personal Best! {formatted} ({})", mode.as_str())
@@ -1467,9 +1521,12 @@ fn finalize_solve(inner: &Rc<TimerViewInner>, elapsed_ms: u64) {
                     format!("新个人最佳 PB！{formatted} ({})", mode.as_str())
                 };
                 show_toast(&inner.toast_weak, &toast_msg);
+            } else {
+                play_sound_cue(SoundCue::TimerStop, sound_enabled);
             }
         }
         Err(err) => {
+            play_sound_cue(SoundCue::TimerStop, sound_enabled);
             show_toast(&inner.toast_weak, &err.to_string());
         }
     }
@@ -1684,6 +1741,43 @@ fn build_history_row(
     info_col.append(&sub_lbl);
 
     container.append(&info_col);
+
+    if is_solve_ai_analyzable(solve) {
+        let ai_btn = gtk4::Button::with_label(tr(locale, "AI 复盘", "AI"));
+        ai_btn.add_css_class("sumo-btn-ghost");
+        ai_btn.add_css_class("sumo-mini-btn");
+        ai_btn.set_tooltip_text(Some(tr(
+            locale,
+            "打开 AI L1–L3 复盘分析",
+            "Open AI L1–L3 Solve Coach",
+        )));
+        let inner_weak = Rc::downgrade(inner);
+        let solve_clone = solve.clone();
+        ai_btn.connect_clicked(move |_| {
+            let Some(inner_ref) = inner_weak.upgrade() else {
+                return;
+            };
+            let ai_cfg = inner_ref.state.config().ai;
+            let Some(input) = solve_record_to_analysis_input(&solve_clone, solve_num, &ai_cfg)
+            else {
+                return;
+            };
+            let cb_opt = inner_ref.on_open_ai_report.borrow().clone();
+            if let Some(cb) = cb_opt {
+                cb(input);
+            } else if let (Some(win), Some(overlay)) = (
+                inner_ref
+                    .root_weak
+                    .upgrade()
+                    .and_then(|r| r.root())
+                    .and_then(|root| root.downcast::<adw::ApplicationWindow>().ok()),
+                inner_ref.toast_weak.upgrade(),
+            ) {
+                open_ai_report_dialog(&win, &overlay, inner_ref.state.clone(), input);
+            }
+        });
+        container.append(&ai_btn);
+    }
 
     if let Some(solve_id) = solve.id {
         let plus2_btn = gtk4::ToggleButton::with_label("+2");

@@ -9,7 +9,7 @@ use sumo_core::cube::color_scheme::{build_color_palette, CubeColorPalette};
 use sumo_core::{AppLocale, CubeMode, TimerStartMode};
 use sumo_storage::Storage;
 
-use crate::config::AppConfig;
+use crate::config::{AiSettingsConfig, AppConfig};
 use crate::svg_cache::{SvgTextureCache, MAX_CACHE_BYTES};
 use crate::theme::{self, AccentTheme, ThemeMode};
 
@@ -240,6 +240,45 @@ impl AppState {
                 return;
             }
             inner.config.timer_start_mode = start_mode;
+        }
+        self.save_config();
+        self.notify(StateEvent::ConfigChanged);
+    }
+
+    /// Toggles on-demand PCM audio cue synthesis, saves config, and notifies listeners.
+    pub fn set_sound_enabled(&self, enabled: bool) {
+        {
+            let mut inner = self.inner.borrow_mut();
+            if inner.config.sound_enabled == enabled {
+                return;
+            }
+            inner.config.sound_enabled = enabled;
+        }
+        self.save_config();
+        self.notify(StateEvent::ConfigChanged);
+    }
+
+    /// Toggles the lightweight CubeNeko floating overlay, saves config, and notifies listeners.
+    pub fn set_mascot_enabled(&self, enabled: bool) {
+        {
+            let mut inner = self.inner.borrow_mut();
+            if inner.config.mascot_enabled == enabled {
+                return;
+            }
+            inner.config.mascot_enabled = enabled;
+        }
+        self.save_config();
+        self.notify(StateEvent::ConfigChanged);
+    }
+
+    /// Updates non-secret AI coach configuration, saves config, and notifies listeners.
+    pub fn set_ai_config(&self, ai: AiSettingsConfig) {
+        {
+            let mut inner = self.inner.borrow_mut();
+            if inner.config.ai == ai {
+                return;
+            }
+            inner.config.ai = ai;
         }
         self.save_config();
         self.notify(StateEvent::ConfigChanged);

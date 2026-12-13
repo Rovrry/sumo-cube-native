@@ -5,12 +5,13 @@
 SuMo v2.0 is organized as a 5-crate Rust Workspace (`Cargo.toml`, `resolver = "2"`, Rust `2021` edition) targeting a pure-offline native Linux desktop experience with strict separation between domain logic, persistence, OS integration, 3D rendering, and the GTK4 UI shell:
 
 ```text
-crates/sumo-app/      -> GTK4 / libadwaita binary (`sumo-cube`, `io.github.rovrry.sumo-cube`) [Phase 2 complete]
+crates/sumo-app/      -> GTK4 / libadwaita binary (`sumo-cube`, `io.github.rovrry.sumo-cube`) [Phase 3 complete]
 crates/sumo-gl/       -> Hardware-accelerated OpenGL / GLES 3.0 3D cube renderer           [Phase 2 complete]
-crates/sumo-services/ -> Linux system integration services (BLE / desktop integration)       [Phase 3 planned]
+crates/sumo-services/ -> Linux services (BLE, LAN gyro, Secret Service/AI, ffmpeg, audio)     [Phase 3 complete]
 crates/sumo-storage/  -> SQLite (WAL + FTS5) persistence, 344-case seeding & backup codec   [Phase 1 complete]
 crates/sumo-core/     -> Pure domain engine (zero GUI / zero OS side effects)               [Phase 1 complete]
-assets/               -> Move SVGs (`cube-moves/`), icons, `presets/*.json`, `styles/base.css`
+packaging/            -> Freedesktop `.desktop`, AppStream `.metainfo.xml`, `debian/post*`
+assets/               -> Move SVGs (`cube-moves/`), hicolor icons, `presets/*.json`, `styles/base.css`
 tools/                -> `check_privacy.py` (Zero-PII gate) and `bench_memory.sh` (PSS/RSS sampler)
 ```
 
@@ -63,24 +64,47 @@ Workspace-wide lints in `Cargo.toml` enforce `clippy::unwrap_used = "deny"`, `cl
 - **On-Demand Scene State (`src/scene.rs`)**:
   - `MaglevSceneState` drives step-by-step / continuous algorithm playback, speed presets, trackball quaternion drag, SLERP view reset, WCA 24-orientation palettes, and stage grey-out masks (`CubeStageMask`), exposing `is_animating()` so `sumo-app` runs tick callbacks strictly when animating.
 
-### 2.4 `crates/sumo-app` (GTK4 / libadwaita Desktop Workbench — Phase 2 Complete)
+### 2.4 `crates/sumo-app` (GTK4 / libadwaita Desktop Workbench — Phase 3 Complete)
 
-- **Configuration, State & Theme (`src/config.rs`, `src/app_state.rs`, `src/theme.rs`, `src/svg_cache.rs`, `src/move_assets.rs`)**:
-  - XDG Base Directory paths (`$XDG_DATA_HOME/sumo-cube/sumo.db`, `$XDG_CONFIG_HOME/sumo-cube/config.toml`) with atomic TOML writes.
+- **Configuration, Runtime, State & Theme (`src/config.rs`, `src/runtime.rs`, `src/app_state.rs`, `src/theme.rs`, `src/svg_cache.rs`, `src/move_assets.rs`)**:
+  - XDG Base Directory paths (`$XDG_DATA_HOME/sumo-cube/sumo.db`, `$XDG_CONFIG_HOME/sumo-cube/config.toml`) with atomic TOML writes (storing non-secret AI preferences alongside theme, locale, timer, sound, and mascot settings).
+  - Process-wide lazy 2-worker-thread Tokio runtime (`shared_runtime()`) bridging `sumo-services` async streams into GTK4 via `async-channel` / `glib::MainContext`.
   - Shared `AppState` pub/sub store, 8 MiB byte-budgeted `SvgTextureCache` LRU, 228-move SVG path resolver/normalizer, and hot-reloadable Light/Dark + 5-accent CSS theme engine (`Mono`, `Cobalt`, `Teal`, `Indigo`, `Amber`).
+- **4-View Desktop Shell (`src/ui/window.rs`)**:
+  - `adw::ViewStack` hosting **Library** (`workbench/`), **Timer** (`timer_view.rs`), **SmartCube** (`smart_cube_view.rs`), and **Settings** (`settings_view.rs`), plus optional floating **CubeNeko** quick-launcher (`mascot_overlay.rs`, off by default).
 - **3-Pane Algorithm Library Workbench (`src/ui/workbench/`)**:
   - Collapsible module/set tree (`sidebar.rs`) with mastery progress bars, virtualized `GtkGridView` (`state_grid.rs`) with 24 WCA bottom/front color orientation pills, mastery/keyword filtering, and 3-tier card scaling, plus `detail_pane.rs` with move SVG strips, `Inverse` / `Mirror L↔R` / `Rotate Y` previews, and modal `formula_editor.rs`.
 - **3D MagLev Player, Cairo Legend Painter & `Ctrl+K` Search (`src/ui/cube3d_widget.rs`, `src/ui/legend_painter.rs`, `src/ui/search_dialog.rs`)**:
   - Persistent `GtkGLArea` 3D viewport via runtime `libGL` / `libEGL` resolution (`gl_loader.rs`), strict zero-idle-CPU `add_tick_callback`, and graceful non-GL fallback card.
   - Interactive Cairo legend painter with SVG template hitboxes, `sanitize_svg` export, and magic-byte validated PNG/JPEG/WebP or sanitized SVG import.
   - Window-wide `Ctrl+K` SQLite FTS5 search modal supporting apostrophes (`R' U2`) and CJK queries with instant jump-to-state navigation.
-- **WCA 1.0s Hold Timer & Settings (`src/ui/timer_view.rs`, `src/ui/settings_view.rs`, `src/ui/about_dialog.rs`, `src/ui/window.rs`)**:
-  - Dedicated `TimerView` supporting 2×2/3×3/4×4 WCA random scrambles, 1.0s hold (red arming -> green ready -> release start) and instant trigger modes, Spacebar key-repeat and text-input/modal focus guards, strict zero-idle-CPU tick lifecycle (`Holding`/`Running` only, cancelled on `Ready`/`Stopped`/`Idle` or tab switch), Count/Best/Ao5/Ao12/Mean stats, persisted `+2`/`DNF`/delete actions, and lightweight PB `adw::Toast` alerts.
-  - Settings page with bilingual `zh-CN`/`en-US` switcher, theme/accent/card-scale controls, snapshot history, and `ExportPayloadV1` JSON backup import/export.
+- **WCA 1.0s Hold Timer & AI Solve Coach (`src/ui/timer_view.rs`, `src/ui/ai_report_dialog.rs`)**:
+  - Dedicated `TimerView` supporting 2×2/3×3/4×4 WCA random scrambles, 1.0s hold (red arming -> green ready -> release start) and instant trigger modes, Spacebar key-repeat and text-input/modal focus guards, strict zero-idle-CPU tick lifecycle (`Holding`/`Running` only, cancelled on `Ready`/`Stopped`/`Idle` or tab switch), Count/Best/Ao5/Ao12/Mean stats, persisted `+2`/`DNF`/delete actions, optional PCM audio cues, and lightweight PB `adw::Toast` alerts.
+  - `ai_report_dialog.rs` combines deterministic local CFOP/TPS breakdown (`sumo_core::analyzer`) with optional streaming LLM coaching from `sumo_services::ai_gateway` (accessible from both `TimerView` and `SmartCubeView`).
+- **SmartCube Studio, 2D Net & Offline Video Exporter (`src/ui/smart_cube_view.rs`, `src/ui/cube2d_net.rs`, `src/ui/video_export_dialog.rs`)**:
+  - Supports BlueZ smart-cube scanning/connection, Virtual Cube keyboard controls, World Record (WR) preset replay, 54-sticker 2D cross net (`extract_54_net_cells`), 3D MagLev live sync, LAN HTTPS/WSS phone gyroscope QR pairing, and automatic solve completion recording.
+  - `video_export_dialog.rs` renders 16:9 Landscape / 9:16 Portrait Cairo + Pango 3-region HUD frames and streams raw RGBA8 frames from `Cube3dWidget` into external `ffmpeg` via `FfmpegVideoPipe`.
+- **Settings, Credentials & Backup (`src/ui/settings_view.rs`, `src/ui/about_dialog.rs`)**:
+  - Bilingual `zh-CN`/`en-US` switcher, theme/accent/card-scale controls, Sound & CubeNeko toggles, AI provider presets (DeepSeek, OpenAI, Anthropic, Local Ollama), Freedesktop Secret Service API key management, snapshot history, and `ExportPayloadV1` JSON backup import/export.
 
-### 2.5 `crates/sumo-services` & Packaging (Phase 3 Planned)
+### 2.5 `crates/sumo-services` (Linux System Services — Phase 3 Complete)
 
-- `crates/sumo-services` provides workspace wiring for upcoming Linux system integration services (CubeBridge BLE smart-cube support, desktop/system services) and `.deb` packaging (`cargo deb -p sumo-app`) planned for Phase 3.
+- **Smart Cube BLE & Crypto (`src/ble/{mod.rs, protocols.rs, crypto.rs}`)**:
+  - `bluer`-based BlueZ D-Bus adapter discovery, GATT characteristic subscription/writes, FIPS-197 AES-128-ECB & CRC16-MODBUS packet codecs for **GAN Gen2** (`GAN`/`MG`/`AiCube`, gyro), **MoYu MHC**, **MoYu WCU_MY3 / WeiLong AI** (gyro), and **QiYi QY-QYSC**, plus built-in Virtual Cube support.
+- **LAN Phone Gyroscope Bridge (`src/phone_gyro.rs`)**:
+  - On-demand `axum` + `tokio-rustls` (`ring` crypto provider, `rcgen` ephemeral self-signed X.509 certificate) HTTPS/HTTP + WebSocket server (`MAX_GYRO_PAYLOAD_BYTES = 8 KiB`), embedded mobile HTML sensor client, sanitized QR SVG generator (`qrcode` + `sanitize_svg`), `adb reverse` helper, and RTT/jitter/sample-rate latency metrics.
+- **Secret Service & Streaming AI Gateway (`src/secrets.rs`, `src/ai_gateway.rs`)**:
+  - `SecretStore` stores AI API keys in Freedesktop Secret Service via `oo7::Keyring` (`native_crypto`, `app = "io.github.rovrry.sumo-cube"`, `kind = "ai_api_key"`), with explicit opt-in `0600` local fallback for headless/minimal sessions.
+  - Multi-protocol streaming client for **OpenAI-compatible**, **Anthropic**, and **Ollama** endpoints over `reqwest` + `rustls` (`ring`), featuring UTF-8 SSE/NDJSON line buffering, `<think>` tag extraction, HTTP 400 non-thinking fallback retry, `AiCancelHandle` cooperative cancellation, and `validate_ai_endpoint_url` SSRF guards.
+- **Offline Video Exporter & On-Demand Audio (`src/video_exporter.rs`, `src/audio.rs`)**:
+  - Solve timeline builder (`build_solve_timeline`, `sample_timeline_frame`) and bounded external `ffmpeg` stdin pipe (`FfmpegVideoPipe`) for 16:9 / 9:16 MP4 & WebM exports with async cancel/reap cleanup.
+  - Pure-Rust 22050 Hz mono 16-bit PCM WAV synthesizer (`SoundCue`) piping on-demand to `pw-play`, `paplay`, or `aplay` on short-lived threads (`MAX_CONCURRENT_PLAYBACKS = 4`, zero C audio `-dev` libraries, zero persistent background threads).
+
+### 2.6 Linux Packaging (`packaging/` & `[package.metadata.deb]`)
+
+- `packaging/io.github.rovrry.sumo-cube.desktop` and `packaging/io.github.rovrry.sumo-cube.metainfo.xml` provide Freedesktop desktop entry and AppStream 1.0 metadata (`desktop-file-validate` & `appstreamcli validate --no-net` verified).
+- `packaging/debian/{postinst,postrm}` cleanly refresh `update-desktop-database` and `gtk-update-icon-cache` only when present, with zero legacy `/opt` or `chrome-sandbox` artifacts.
+- `crates/sumo-app/Cargo.toml` configures `[package.metadata.deb]` for `cargo deb -p sumo-app` installing `/usr/bin/sumo-cube`, `.desktop`, `.metainfo.xml`, `hicolor` icons (`128x128`, `256x256`, `512x512`, `scalable`), and `LICENSE` / `NOTICE.md`.
 
 ## 3. Security & Privacy Boundaries
 
@@ -93,14 +117,17 @@ Workspace-wide lints in `Cargo.toml` enforce `clippy::unwrap_used = "deny"`, `cl
 
 ## 4. Verification Gates & Tooling
 
-Run the full Phase 2 verification suite and release build from the repository root (ensure `$HOME/.cargo/bin` is on `PATH`):
+Run the full verification suite, metadata validation, and `.deb` package build from the repository root (ensure `$HOME/.cargo/bin` is on `PATH`):
 
 ```bash
 python3 tools/check_privacy.py
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+desktop-file-validate packaging/io.github.rovrry.sumo-cube.desktop
+appstreamcli validate --no-net packaging/io.github.rovrry.sumo-cube.metainfo.xml
 cargo build --release -p sumo-app
+cargo deb -p sumo-app
 ```
 
 Equivalent `Justfile` recipes:
@@ -113,6 +140,18 @@ just test          # Run all workspace unit and integration tests
 just check         # Run privacy + fmt-check + lint + cargo check
 just build-release # Run privacy + cargo build --release --workspace
 just deb           # Run full gate + cargo deb -p sumo-app
+```
+
+Debian package inspection, installation, and complete removal:
+
+```bash
+dpkg-deb --info target/debian/sumo-cube_*.deb
+dpkg-deb --contents target/debian/sumo-cube_*.deb
+sudo apt install ./target/debian/sumo-cube_*.deb
+
+# Complete uninstall (package + optional XDG user data/config/cache cleanup)
+sudo apt remove --purge sumo-cube
+rm -rf ~/.local/share/sumo-cube ~/.config/sumo-cube ~/.cache/sumo-cube
 ```
 
 Memory footprint sampling (for compiled `sumo-cube` binaries) is available via `tools/bench_memory.sh` (reads `/proc/<pid>/smaps_rollup` RSS/PSS metrics).

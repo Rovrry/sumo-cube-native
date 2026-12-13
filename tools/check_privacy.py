@@ -13,6 +13,7 @@ IGNORED_DIRS = {
     "target",
     "release",
     ".superpowers",
+    ".worktrees",
     "__pycache__",
     "node_modules",
     "dist",
@@ -20,6 +21,7 @@ IGNORED_DIRS = {
 }
 
 IGNORED_FILES = {
+    ".git",
     "Cargo.lock",
     "pnpm-lock.yaml",
     "package-lock.json",

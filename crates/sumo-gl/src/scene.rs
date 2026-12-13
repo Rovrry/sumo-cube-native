@@ -5,7 +5,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use bytemuck::{Pod, Zeroable};
 use sumo_core::{
     expand_moves_for_mode, invert_move_token, is_sticker_visible_in_stage, resolve_canonical_move,
-    CubeColorPalette, CubeMode, CubeStageMask, CubeState, FaceDir, Quat,
+    validate_formula, CubeColorPalette, CubeMode, CubeStageMask, CubeState, FaceDir, Quat,
 };
 
 use crate::math::{dot3, normalize3, quat_from_unit_vecs, Mat4};
@@ -273,6 +273,113 @@ impl MaglevSceneState {
     /// Switches between `Solid` flagship exterior and `XRay` translucent shell visualization.
     pub fn set_view_mode(&mut self, mode: MaglevViewMode) {
         self.view_mode = mode;
+    }
+
+    /// Canonical isometric default camera quaternion for resetting or calibrating gyro poses.
+    pub fn default_camera_quat() -> Quat {
+        default_view_quat()
+    }
+
+    /// Replaces the active cube state immediately (e.g. WCA scramble or reset) and clears active animations.
+    pub fn set_cube_state(&mut self, state: &CubeState) {
+        self.mode = state.mode();
+        self.playing = false;
+        self.active_move = None;
+        self.moves.clear();
+        self.current_step = 0;
+        self.initial_state = state.clone();
+        self.cube_state = state.clone();
+    }
+
+    /// Sets a deterministic discrete cube state plus an optional in-progress move turn
+    /// (`progress` in `0.0..=1.0`) for offscreen frame rendering such as offline video export.
+    pub fn set_export_frame_pose(
+        &mut self,
+        state: &CubeState,
+        active_move_token: Option<&str>,
+        progress: f32,
+    ) {
+        self.mode = state.mode();
+        self.playing = false;
+        self.camera_reset = None;
+        self.moves.clear();
+        self.current_step = 0;
+        self.initial_state = state.clone();
+        self.cube_state = state.clone();
+        self.active_move = active_move_token
+            .map(str::trim)
+            .filter(|tok| !tok.is_empty())
+            .map(|tok| {
+                let canonical = resolve_canonical_move(tok, self.mode);
+                let clamped = if progress.is_finite() {
+                    progress.clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                ActiveMoveAnim {
+                    token: canonical,
+                    direction: 1,
+                    elapsed_ms: clamped,
+                    duration_ms: 1.0,
+                    auto_continue: false,
+                }
+            });
+    }
+
+    /// Loads an explicit pre-solution `initial_state` and forward replay `formula` (e.g. World Record replay).
+    pub fn load_replay(&mut self, initial_state: CubeState, formula: &str) {
+        self.mode = initial_state.mode();
+        self.playing = false;
+        self.active_move = None;
+        self.current_step = 0;
+        self.initial_state = initial_state;
+        self.cube_state = self.initial_state.clone();
+
+        let trimmed = formula.trim();
+        if trimmed.is_empty() {
+            self.moves.clear();
+            return;
+        }
+        match expand_moves_for_mode(trimmed, self.mode) {
+            Ok(expanded) => {
+                self.moves = expanded
+                    .into_iter()
+                    .map(|tok| resolve_canonical_move(&tok, self.mode))
+                    .collect();
+            }
+            Err(_) => {
+                self.moves.clear();
+            }
+        }
+    }
+
+    /// Appends and animates a single live smart-cube / virtual-cube move on demand.
+    pub fn apply_live_move(&mut self, notation: &str) {
+        let trimmed = notation.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        let Ok(validated) = validate_formula(trimmed, self.mode) else {
+            return;
+        };
+        let [single] = validated.tokens.as_slice() else {
+            return;
+        };
+        let canonical = resolve_canonical_move(single, self.mode);
+        self.playing = false;
+        self.finalize_active_move();
+        self.moves.truncate(self.current_step);
+        self.moves.push(canonical.clone());
+        self.start_live_move_anim(canonical);
+    }
+
+    /// Applies an external gyro orientation quaternion directly to the camera view.
+    pub fn set_external_camera_quat(&mut self, quat: Quat) {
+        if !quat.is_finite() {
+            return;
+        }
+        self.camera_reset = None;
+        self.view_quat = quat.normalize();
     }
 
     /// Applies screen-space trackball rotation around camera Y and X axes (in logical pixels).
@@ -730,6 +837,19 @@ impl MaglevSceneState {
             elapsed_ms: 0.0,
             duration_ms,
             auto_continue,
+        });
+    }
+
+    fn start_live_move_anim(&mut self, token: String) {
+        let is_double = token.contains('2');
+        let base_ms = if is_double { 190.0 } else { 130.0 };
+        let duration_ms = (base_ms / self.speed).max(75.0);
+        self.active_move = Some(ActiveMoveAnim {
+            token,
+            direction: 1,
+            elapsed_ms: 0.0,
+            duration_ms,
+            auto_continue: false,
         });
     }
 

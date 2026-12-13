@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=SuMo Cube
+Name[zh_CN]=素魔 (SuMo)
+GenericName=Speedcubing Algorithm Workbench
+GenericName[zh_CN]=魔方公式库与训练工作台
+Comment=Pure-offline native Linux speedcubing algorithm workbench, OpenGL 3D cube, SmartCube & WCA timer
+Comment[zh_CN]=纯离线原生 Linux 魔方公式库、OpenGL 3D 魔方、智能魔方与 WCA 计时工作台
+Exec=/usr/bin/sumo-cube
+Icon=io.github.rovrry.sumo-cube
+Type=Application
+Terminal=false
+StartupNotify=true
+Categories=Education;Game;Utility;
+Keywords=cube;rubik;speedcubing;cfop;oll;pll;wca;timer;smartcube;
+Keywords[zh_CN]=魔方;公式库;CFOP;OLL;PLL;计时器;智能魔方;
+StartupWMClass=io.github.rovrry.sumo-cube

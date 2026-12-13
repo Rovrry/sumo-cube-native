@@ -31,6 +31,11 @@ check: privacy fmt-check lint
 build-release: privacy
     cargo build --release --workspace
 
+# Validate Freedesktop desktop entry and AppStream metainfo metadata
+validate-metadata:
+    desktop-file-validate packaging/io.github.rovrry.sumo-cube.desktop
+    appstreamcli validate --no-net packaging/io.github.rovrry.sumo-cube.metainfo.xml
+
 # Build Debian package for sumo-app
-deb: privacy fmt-check lint test
+deb: privacy fmt-check lint test validate-metadata
     cargo deb -p sumo-app

@@ -47,6 +47,7 @@ fn test_app_config_toml_roundtrip_and_missing_file_defaults() {
         front_color: WcaColorId::Blue,
         timer_start_mode: TimerStartMode::Instant,
         stage_mask_auto: false,
+        ..AppConfig::default()
     };
 
     let saved_path = tmp_dir.join("nested/config.toml");

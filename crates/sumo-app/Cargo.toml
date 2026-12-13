@@ -14,9 +14,13 @@ path = "src/main.rs"
 [dependencies]
 sumo-core = { workspace = true }
 sumo-storage = { workspace = true }
+sumo-services = { workspace = true }
 sumo-gl = { workspace = true }
+tokio = { workspace = true }
+async-channel = { workspace = true }
 gtk4 = { workspace = true }
 libadwaita = { workspace = true }
+pangocairo = { workspace = true }
 serde = { workspace = true }
 toml = { workspace = true }
 libloading = { workspace = true }
@@ -28,3 +32,33 @@ roxmltree = { workspace = true }
 
 [lints]
 workspace = true
+
+[package.metadata.deb]
+name = "sumo-cube"
+maintainer = "SuMo Contributors <maintainers@sumo-cube.invalid>"
+copyright = "2026, SuMo Contributors"
+license-file = ["../../LICENSE", "0"]
+extended-description = """\
+Pure-offline native Linux speedcubing algorithm workbench (2x2/3x3/4x4, 344 cases), \
+hardware-accelerated OpenGL 3D MagLev player, WCA 1.0s hold timer, SmartCube BLE & \
+LAN phone gyro studio, offline solve video exporter, and optional AI solve coach."""
+depends = "libgtk-4-1, libadwaita-1-0, librsvg2-2, libsqlite3-0, libdbus-1-3"
+suggests = "ffmpeg, bluez"
+section = "utils"
+priority = "optional"
+maintainer-scripts = "../../packaging/debian/"
+assets = [
+    ["target/release/sumo-cube", "usr/bin/sumo-cube", "755"],
+    ["../../packaging/io.github.rovrry.sumo-cube.desktop", "usr/share/applications/io.github.rovrry.sumo-cube.desktop", "644"],
+    ["../../packaging/io.github.rovrry.sumo-cube.metainfo.xml", "usr/share/metainfo/io.github.rovrry.sumo-cube.metainfo.xml", "644"],
+    ["../../assets/icons/hicolor/scalable/apps/io.github.rovrry.sumo-cube.svg", "usr/share/icons/hicolor/scalable/apps/io.github.rovrry.sumo-cube.svg", "644"],
+    ["../../assets/icons/hicolor/128x128/apps/io.github.rovrry.sumo-cube.png", "usr/share/icons/hicolor/128x128/apps/io.github.rovrry.sumo-cube.png", "644"],
+    ["../../assets/icons/hicolor/256x256/apps/io.github.rovrry.sumo-cube.png", "usr/share/icons/hicolor/256x256/apps/io.github.rovrry.sumo-cube.png", "644"],
+    ["../../assets/icons/hicolor/512x512/apps/io.github.rovrry.sumo-cube.png", "usr/share/icons/hicolor/512x512/apps/io.github.rovrry.sumo-cube.png", "644"],
+    ["../../assets/cube-moves/2x2/*.svg", "usr/share/sumo-cube/assets/cube-moves/2x2/", "644"],
+    ["../../assets/cube-moves/3x3/*.svg", "usr/share/sumo-cube/assets/cube-moves/3x3/", "644"],
+    ["../../assets/cube-moves/4x4/*.svg", "usr/share/sumo-cube/assets/cube-moves/4x4/", "644"],
+    ["../../LICENSE", "usr/share/doc/sumo-cube/LICENSE", "644"],
+    ["../../NOTICE.md", "usr/share/doc/sumo-cube/NOTICE.md", "644"],
+]
+

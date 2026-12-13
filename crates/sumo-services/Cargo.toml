@@ -8,7 +8,30 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
+async-channel = { workspace = true }
+axum = { workspace = true }
+bluer = { workspace = true }
+futures-util = { workspace = true }
+hyper = { workspace = true }
+hyper-util = { workspace = true }
+if-addrs = { workspace = true }
+oo7 = { workspace = true }
+qrcode = { workspace = true }
+rcgen = { workspace = true }
+reqwest = { workspace = true }
+rustls = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 sumo-core = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-rustls = { workspace = true }
+url = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
 
 [lints]
 workspace = true

@@ -7,8 +7,9 @@
 *.AppImage
 *.tar.gz
 
-# Superpowers scratch ledger
+# Superpowers scratch ledger & isolated worktrees
 .superpowers/
+.worktrees/
 
 # Logs & OS junk
 *.log

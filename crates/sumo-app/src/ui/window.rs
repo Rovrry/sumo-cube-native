@@ -13,12 +13,16 @@ use sumo_core::{t, AppLocale, CubeMode};
 use crate::app_state::{AppState, StateEvent};
 use crate::theme::ThemeMode;
 use crate::ui::about_dialog;
+use crate::ui::ai_report_dialog::open_ai_report_dialog;
 use crate::ui::cube3d_widget::{select_primary_formula, Cube3dWidget};
 use crate::ui::dialogs::{show_toast, tr};
 use crate::ui::legend_painter::open_legend_painter_dialog_with_options;
+use crate::ui::mascot_overlay::MascotOverlay;
 use crate::ui::search_dialog::open_search_dialog;
 use crate::ui::settings_view::SettingsView;
+use crate::ui::smart_cube_view::SmartCubeView;
 use crate::ui::timer_view::{has_active_modal_or_dialog, is_text_input_focused, TimerView};
+use crate::ui::video_export_dialog::{open_video_export_dialog, VideoExportJob};
 use crate::ui::workbench::WorkbenchView;
 
 const DEFAULT_WINDOW_WIDTH: i32 = 1280;
@@ -42,7 +46,9 @@ pub struct MainWindow {
     workbench: WorkbenchView,
     cube3d: Cube3dWidget,
     timer_view: TimerView,
+    smart_cube_view: SmartCubeView,
     settings_view: SettingsView,
+    mascot_overlay: MascotOverlay,
 }
 
 impl MainWindow {
@@ -175,6 +181,48 @@ impl MainWindow {
         let settings_view =
             SettingsView::new(state.clone(), &window, &toast_overlay, Rc::new(|| {}));
         let timer_view = TimerView::new(state.clone(), toast_overlay.clone());
+        let smart_cube_view = SmartCubeView::new(state.clone(), &window, &toast_overlay);
+        {
+            let state_clone = state.clone();
+            let win_weak = window.downgrade();
+            let toast_weak = toast_overlay.downgrade();
+            let smart_cube3d = smart_cube_view.cube3d().clone();
+            smart_cube_view.set_on_open_video_export(Rc::new(move |req| {
+                let (Some(win), Some(overlay)) = (win_weak.upgrade(), toast_weak.upgrade()) else {
+                    return;
+                };
+                let locale = state_clone.config().locale;
+                open_video_export_dialog(
+                    &win,
+                    &overlay,
+                    smart_cube3d.clone(),
+                    VideoExportJob::from(req),
+                    locale,
+                );
+            }));
+        }
+        {
+            let state_clone = state.clone();
+            let win_weak = window.downgrade();
+            let toast_weak = toast_overlay.downgrade();
+            smart_cube_view.set_on_open_ai_report(Rc::new(move |input| {
+                let (Some(win), Some(overlay)) = (win_weak.upgrade(), toast_weak.upgrade()) else {
+                    return;
+                };
+                open_ai_report_dialog(&win, &overlay, state_clone.clone(), input);
+            }));
+        }
+        {
+            let state_clone = state.clone();
+            let win_weak = window.downgrade();
+            let toast_weak = toast_overlay.downgrade();
+            timer_view.set_on_open_ai_report(Rc::new(move |input| {
+                let (Some(win), Some(overlay)) = (win_weak.upgrade(), toast_weak.upgrade()) else {
+                    return;
+                };
+                open_ai_report_dialog(&win, &overlay, state_clone.clone(), input);
+            }));
+        }
 
         let library_page = view_stack.add_titled_with_icon(
             &workbench.widget(),
@@ -191,15 +239,7 @@ impl MainWindow {
         );
 
         let smart_page = view_stack.add_titled_with_icon(
-            &build_stage_placeholder(
-                "smart",
-                t("nav.smartCube", locale),
-                if locale == AppLocale::EnUs {
-                    "CubeBridge BLE studio, 54-sticker 2D net, phone gyro sync, and offline video export."
-                } else {
-                    "CubeBridge 蓝牙智能魔方工作台、54 色展开图、手机陀螺仪与离线视频导出。"
-                },
-            ),
+            &smart_cube_view.widget(),
             Some("smart"),
             t("nav.smartCube", locale),
             "bluetooth-symbolic",
@@ -243,7 +283,30 @@ impl MainWindow {
 
         toolbar_view.add_top_bar(&header_bar);
         toolbar_view.set_content(Some(&view_stack));
-        toast_overlay.set_child(Some(&toolbar_view));
+
+        let mascot_overlay = {
+            let stack_weak = view_stack.downgrade();
+            let win_weak = window.downgrade();
+            MascotOverlay::new(
+                state.clone(),
+                Rc::new(move |page_name| {
+                    if let Some(stack) = stack_weak.upgrade() {
+                        stack.set_visible_child_name(page_name);
+                    }
+                }),
+                Rc::new(move || {
+                    if let Some(win) = win_weak.upgrade() {
+                        let _ = WidgetExt::activate_action(&win, "win.search", None);
+                    }
+                }),
+            )
+        };
+        mascot_overlay.set_visible_enabled(initial_cfg.mascot_enabled);
+
+        let root_overlay = gtk4::Overlay::new();
+        root_overlay.set_child(Some(&toolbar_view));
+        root_overlay.add_overlay(&mascot_overlay.widget());
+        toast_overlay.set_child(Some(&root_overlay));
         window.set_content(Some(&toast_overlay));
 
         // Actions: win.search, win.toggle-lang, win.about.
@@ -301,12 +364,16 @@ impl MainWindow {
         }
         window.add_action(&about_action);
 
-        // Activate TimerView strictly when the `"timer"` page is visible (0% idle CPU elsewhere).
+        // Activate TimerView and SmartCubeView strictly when visible (0% idle CPU elsewhere).
         {
             let timer_clone = timer_view.clone();
+            let smart_clone = smart_cube_view.clone();
             view_stack.connect_visible_child_name_notify(move |stack| {
-                let is_timer = stack.visible_child_name().as_deref() == Some("timer");
+                let name = stack.visible_child_name();
+                let is_timer = name.as_deref() == Some("timer");
+                let is_smart = name.as_deref() == Some("smart");
                 timer_clone.set_active(is_timer);
+                smart_clone.set_active(is_smart);
             });
         }
 
@@ -390,6 +457,7 @@ impl MainWindow {
             let cube3d_clone = cube3d.clone();
             let key_slot = Rc::clone(&last_3d_case_key);
             let mask_slot = Rc::clone(&last_stage_mask_auto);
+            let mascot_clone = mascot_overlay.clone();
 
             state.subscribe(move |event| {
                 match event {
@@ -401,6 +469,8 @@ impl MainWindow {
                         let cfg = state_clone.config();
                         cube3d_clone.set_locale(cfg.locale);
                         cube3d_clone.set_palette(state_clone.palette());
+                        mascot_clone.set_visible_enabled(cfg.mascot_enabled);
+                        mascot_clone.set_locale(cfg.locale);
                         if mask_slot.replace(cfg.stage_mask_auto) != cfg.stage_mask_auto {
                             cube3d_clone.set_stage_mask_auto_enabled(cfg.stage_mask_auto);
                         }
@@ -450,8 +520,10 @@ impl MainWindow {
         {
             let state_clone = state;
             let timer_clone = timer_view.clone();
+            let smart_clone = smart_cube_view.clone();
             window.connect_close_request(move |_| {
                 timer_clone.set_active(false);
+                smart_clone.shutdown();
                 if let Some(id) = sub_id_cell.take() {
                     state_clone.unsubscribe(id);
                 }
@@ -466,7 +538,9 @@ impl MainWindow {
             workbench,
             cube3d,
             timer_view,
+            smart_cube_view,
             settings_view,
+            mascot_overlay,
         }
     }
 
@@ -505,9 +579,19 @@ impl MainWindow {
         &self.timer_view
     }
 
+    /// Returns a reference to the CubeBridge [`SmartCubeView`].
+    pub fn smart_cube_view(&self) -> &SmartCubeView {
+        &self.smart_cube_view
+    }
+
     /// Returns a reference to the [`SettingsView`].
     pub fn settings_view(&self) -> &SettingsView {
         &self.settings_view
+    }
+
+    /// Returns a reference to the lightweight [`MascotOverlay`].
+    pub fn mascot_overlay(&self) -> &MascotOverlay {
+        &self.mascot_overlay
     }
 }
 
@@ -604,37 +688,4 @@ fn build_app_menu(locale: AppLocale) -> gio::Menu {
     menu.append(Some(t("nav.switchLang", locale)), Some("win.toggle-lang"));
     menu.append(Some(t("nav.about", locale)), Some("win.about"));
     menu
-}
-
-fn build_stage_placeholder(page_id: &str, title: &str, description: &str) -> gtk4::Widget {
-    let clamp = adw::Clamp::new();
-    clamp.set_maximum_size(640);
-    clamp.set_valign(gtk4::Align::Center);
-    clamp.set_margin_top(24);
-    clamp.set_margin_bottom(24);
-    clamp.set_margin_start(24);
-    clamp.set_margin_end(24);
-
-    let card = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
-    card.add_css_class("sumo-placeholder-card");
-
-    let badge = gtk4::Label::new(Some(&format!("SuMo · {page_id}")));
-    badge.add_css_class("sumo-pill");
-    badge.add_css_class("sumo-pill-accent");
-    badge.set_halign(gtk4::Align::Start);
-
-    let heading = gtk4::Label::new(Some(title));
-    heading.add_css_class("title-2");
-    heading.set_halign(gtk4::Align::Start);
-
-    let body = gtk4::Label::new(Some(description));
-    body.add_css_class("sumo-secondary");
-    body.set_wrap(true);
-    body.set_xalign(0.0);
-
-    card.append(&badge);
-    card.append(&heading);
-    card.append(&body);
-    clamp.set_child(Some(&card));
-    clamp.upcast()
 }

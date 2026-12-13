@@ -7,8 +7,10 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 use gtk4::{gdk, glib};
 use sumo_core::cube::stage_mask::get_stage_goal_meta;
-use sumo_core::{AppLocale, CubeColorPalette, CubeMode, CubeStageMask, FormulaRecord};
-use sumo_gl::{glow, MaglevRenderer, MaglevSceneState, MaglevViewMode};
+use sumo_core::{
+    AppLocale, CubeColorPalette, CubeMode, CubeStageMask, CubeState, FormulaRecord, Quat,
+};
+use sumo_gl::{glow, MaglevRenderer, MaglevSceneState, MaglevViewMode, OffscreenTarget};
 
 use crate::gl_loader::create_glow_context;
 use crate::ui::dialogs::tr;
@@ -68,9 +70,11 @@ pub fn format_step_counter(current: usize, total: usize) -> String {
 struct GlResources {
     gl: glow::Context,
     renderer: MaglevRenderer,
+    offscreen: Option<OffscreenTarget>,
 }
 
 type StageMaskToggledCallback = Rc<dyn Fn(bool)>;
+type StateChangedCallback = Rc<dyn Fn(&CubeState)>;
 
 struct Cube3dInner {
     gl_area: gtk4::GLArea,
@@ -100,6 +104,7 @@ struct Cube3dInner {
     mask_btn: gtk4::ToggleButton,
     speed_buttons: Vec<(f32, gtk4::ToggleButton)>,
     on_stage_mask_toggled: RefCell<Option<StageMaskToggledCallback>>,
+    on_state_changed: RefCell<Option<StateChangedCallback>>,
 }
 
 /// Persistent OpenGL / GLES 3.0 MagLev 3D speedcube player widget (`GtkGLArea` + transport controls).
@@ -280,6 +285,7 @@ impl Cube3dWidget {
             mask_btn: mask_btn.clone(),
             speed_buttons: speed_buttons.clone(),
             on_stage_mask_toggled: RefCell::new(None),
+            on_state_changed: RefCell::new(None),
         });
 
         wire_gl_lifecycle(&inner);
@@ -329,7 +335,80 @@ impl Cube3dWidget {
         }
         apply_localized_labels(&self.inner);
         sync_controls(&self.inner);
+        notify_state_changed(&self.inner);
         self.inner.gl_area.queue_render();
+    }
+
+    /// Loads an explicit pre-solution `initial_state` and forward replay `formula`.
+    pub fn load_replay(&self, initial_state: &CubeState, formula: &str, palette: CubeColorPalette) {
+        self.inner.auto_stage_mask.set(CubeStageMask::Full);
+        {
+            let mut scene = self.inner.scene.borrow_mut();
+            scene.load_replay(initial_state.clone(), formula);
+            scene.set_palette(palette);
+            scene.set_stage_mask(CubeStageMask::Full);
+            scene.set_view_mode(self.inner.view_mode.get());
+        }
+
+        if !self.inner.scene.borrow().is_animating() {
+            cancel_tick_loop(&self.inner);
+        }
+        apply_localized_labels(&self.inner);
+        sync_controls(&self.inner);
+        notify_state_changed(&self.inner);
+        self.inner.gl_area.queue_render();
+    }
+
+    /// Starts continuous playback of the loaded algorithm or replay.
+    pub fn play(&self) {
+        self.inner.scene.borrow_mut().play();
+        if self.inner.scene.borrow().is_animating() {
+            ensure_tick_loop(&self.inner);
+        }
+        sync_controls(&self.inner);
+        self.inner.gl_area.queue_render();
+    }
+
+    /// Pauses active playback and cancels any tick loop so idle CPU stays at 0%.
+    pub fn pause(&self) {
+        self.inner.scene.borrow_mut().pause();
+        cancel_tick_loop(&self.inner);
+        sync_controls(&self.inner);
+    }
+
+    /// Animates a single live smart-cube / virtual-cube move on demand.
+    pub fn apply_live_move(&self, notation: &str) {
+        self.inner.scene.borrow_mut().apply_live_move(notation);
+        if self.inner.scene.borrow().is_animating() {
+            ensure_tick_loop(&self.inner);
+        }
+        sync_controls(&self.inner);
+        self.inner.gl_area.queue_render();
+    }
+
+    /// Sets the live cube state immediately (e.g. scrambled or reset) and schedules a single redraw.
+    pub fn set_live_cube_state(&self, state: &CubeState) {
+        self.inner.scene.borrow_mut().set_cube_state(state);
+        if !self.inner.scene.borrow().is_animating() {
+            cancel_tick_loop(&self.inner);
+        }
+        sync_controls(&self.inner);
+        notify_state_changed(&self.inner);
+        self.inner.gl_area.queue_render();
+    }
+
+    /// Applies an external quaternion from phone or smart-cube gyro and triggers an on-demand redraw.
+    pub fn set_external_camera_quat(&self, quat: Quat) {
+        self.inner.scene.borrow_mut().set_external_camera_quat(quat);
+        if !self.inner.scene.borrow().is_animating() {
+            cancel_tick_loop(&self.inner);
+        }
+        self.inner.gl_area.queue_render();
+    }
+
+    /// Registers a listener notified whenever the discrete `CubeState` changes during replay or seek.
+    pub fn set_on_state_changed(&self, cb: Rc<dyn Fn(&CubeState)>) {
+        *self.inner.on_state_changed.borrow_mut() = Some(cb);
     }
 
     /// Updates the active 24-orientation WCA sticker color palette without resetting step progress.
@@ -382,6 +461,65 @@ impl Cube3dWidget {
     pub fn total_steps(&self) -> usize {
         self.inner.scene.borrow().total_steps()
     }
+
+    /// Renders `scene` into a reusable offscreen OpenGL FBO at `(width, height)` by safely
+    /// activating this widget's existing `GtkGLArea` context, returning top-to-bottom RGBA8 bytes.
+    pub fn render_scene_offscreen_rgba(
+        &self,
+        scene: &MaglevSceneState,
+        width: i32,
+        height: i32,
+        clear_rgba: [f32; 4],
+    ) -> Result<Vec<u8>, String> {
+        if width <= 0 || height <= 0 {
+            return Err(format!(
+                "invalid offscreen render dimensions: {width}x{height}"
+            ));
+        }
+        if !self.inner.gl_area.is_realized() {
+            return Err("OpenGL 3D viewport is not realized".to_string());
+        }
+
+        self.inner.gl_area.make_current();
+        if let Some(err) = self.inner.gl_area.error() {
+            return Err(err.to_string());
+        }
+
+        let mut res_guard = self.inner.gl_resources.borrow_mut();
+        let Some(res) = res_guard.as_mut() else {
+            return Err(self
+                .inner
+                .last_error_msg
+                .borrow()
+                .clone()
+                .unwrap_or_else(|| "OpenGL 3D resources unavailable".to_string()));
+        };
+
+        let needs_recreate = match res.offscreen.as_ref() {
+            Some(target) => target.width() != width || target.height() != height,
+            None => true,
+        };
+        if needs_recreate {
+            if let Some(old) = res.offscreen.take() {
+                // SAFETY: `gl_area.make_current()` succeeded with no error, so `res.gl` is current.
+                unsafe {
+                    old.destroy(&res.gl);
+                }
+            }
+            // SAFETY: `gl_area.make_current()` succeeded with no error, so `res.gl` is current.
+            let target = unsafe { OffscreenTarget::new(&res.gl, width, height) }
+                .map_err(|err| err.to_string())?;
+            res.offscreen = Some(target);
+        }
+
+        let target = res
+            .offscreen
+            .as_mut()
+            .ok_or_else(|| "offscreen framebuffer unavailable".to_string())?;
+        // SAFETY: `target`, `res.renderer`, and `res.gl` belong to the current `GtkGLArea` context.
+        unsafe { target.render_to_rgba(&res.gl, &res.renderer, scene, clear_rgba) }
+            .map_err(|err| err.to_string())
+    }
 }
 
 fn wire_gl_lifecycle(inner: &Rc<Cube3dInner>) {
@@ -408,7 +546,11 @@ fn wire_gl_lifecycle(inner: &Rc<Cube3dInner>) {
             // SAFETY: `area.make_current()` succeeded and `create_glow_context()` verified an active GL/GLES context.
             match unsafe { MaglevRenderer::new(&gl) } {
                 Ok(renderer) => {
-                    *inner_ref.gl_resources.borrow_mut() = Some(GlResources { gl, renderer });
+                    *inner_ref.gl_resources.borrow_mut() = Some(GlResources {
+                        gl,
+                        renderer,
+                        offscreen: None,
+                    });
                     *inner_ref.last_error_msg.borrow_mut() = None;
                     inner_ref.viewport_stack.set_visible_child_name("gl");
                 }
@@ -430,8 +572,11 @@ fn wire_gl_lifecycle(inner: &Rc<Cube3dInner>) {
             if let Some(res) = res_opt {
                 area.make_current();
                 if area.error().is_none() {
-                    // SAFETY: Context owning `res.renderer` was made current and has no error.
+                    // SAFETY: Context owning `res.renderer` and `res.offscreen` was made current and has no error.
                     unsafe {
+                        if let Some(offscreen) = res.offscreen {
+                            offscreen.destroy(&res.gl);
+                        }
                         res.renderer.destroy(&res.gl);
                     }
                 }
@@ -600,6 +745,7 @@ fn wire_transport_controls(inner: &Rc<Cube3dInner>) {
                 cancel_tick_loop(&inner_ref);
             }
             sync_controls(&inner_ref);
+            notify_state_changed(&inner_ref);
             inner_ref.gl_area.queue_render();
         });
     }
@@ -681,9 +827,14 @@ fn ensure_tick_loop(inner: &Rc<Cube3dInner>) {
         let prev_us = inner_ref.last_frame_time_us.replace(Some(now_us));
         let dt_ms = clamp_frame_delta_ms(prev_us, now_us);
 
+        let before_step = inner_ref.scene.borrow().current_step();
         let still_animating = inner_ref.scene.borrow_mut().tick(dt_ms);
+        let after_step = inner_ref.scene.borrow().current_step();
         area.queue_render();
         sync_controls(&inner_ref);
+        if after_step != before_step {
+            notify_state_changed(&inner_ref);
+        }
 
         if still_animating {
             glib::ControlFlow::Continue
@@ -702,6 +853,14 @@ fn cancel_tick_loop(inner: &Rc<Cube3dInner>) {
         id.remove();
     }
     inner.last_frame_time_us.set(None);
+}
+
+fn notify_state_changed(inner: &Rc<Cube3dInner>) {
+    let cb_opt = inner.on_state_changed.borrow().clone();
+    if let Some(cb) = cb_opt {
+        let st = inner.scene.borrow().cube_state().clone();
+        cb(&st);
+    }
 }
 
 fn sync_controls(inner: &Rc<Cube3dInner>) {

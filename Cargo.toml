@@ -31,10 +31,27 @@ rand = "0.10"
 base64 = "0.23"
 gtk4 = { version = "0.11", features = ["v4_14"] }
 libadwaita = { version = "0.9", features = ["v1_5"] }
+pangocairo = "0.22"
 glow = "0.18"
 bytemuck = { version = "1", features = ["derive"] }
 toml = "0.8"
 libloading = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "process", "fs", "net", "io-util"] }
+async-channel = "2.5"
+bluer = { version = "0.17", features = ["bluetoothd"] }
+uuid = { version = "1", features = ["serde"] }
+futures-util = "0.3"
+axum = { version = "0.8", features = ["ws", "json"] }
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "http1", "server", "service"] }
+if-addrs = "0.16"
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring", "pem"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_crypto"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "charset", "http2", "json", "stream", "system-proxy"] }
+url = "2.5"
 
 [workspace.lints.cargo]
 unused_workspace_dependencies = "allow"

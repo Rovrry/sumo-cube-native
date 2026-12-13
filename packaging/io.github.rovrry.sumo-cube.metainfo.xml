@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.rovrry.sumo-cube</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>SuMo Cube</name>
+  <name xml:lang="zh-CN">素魔 (SuMo)</name>
+  <summary>Pure-offline speedcubing algorithm workbench, 3D cube player, and WCA timer</summary>
+  <summary xml:lang="zh-CN">纯离线原生 Linux 魔方公式库、3D 演示与 WCA 训练工作台</summary>
+
+  <description>
+    <p>
+      SuMo Cube is a pure-offline, native Linux speedcubing algorithm library and training workbench
+      built with Rust, GTK4, libadwaita, SQLite (WAL + FTS5), and OpenGL.
+    </p>
+    <p xml:lang="zh-CN">
+      素魔 (SuMo) 是一款基于 Rust、GTK4、libadwaita、SQLite（WAL + FTS5）与 OpenGL 构建的纯离线原生 Linux 魔方公式库与训练工作台。
+    </p>
+    <ul>
+      <li>344 preloaded 2x2, 3x3, and 4x4 algorithm cases with WCA 24-orientation palettes, algebraic transforms, and Cairo legend painter</li>
+      <li>Instant Ctrl+K full-text search, mastery tracking, and non-destructive JSON backup import/export</li>
+      <li>On-demand hardware-accelerated OpenGL MagLev 3D cube player with zero idle CPU usage</li>
+      <li>WCA 1.0s hold-to-start timer with Ao5/Ao12 statistics and +2/DNF penalty management</li>
+      <li>SmartCube Studio supporting BlueZ BLE cubes, virtual keyboard cube, LAN HTTPS/WSS phone gyroscope bridge, offline ffmpeg video export, and optional user-configured AI solve coaching</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.rovrry.sumo-cube.desktop</launchable>
+
+  <url type="homepage">https://github.com/Rovrry/sumo-cube-native</url>
+  <url type="vcs-browser">https://github.com/Rovrry/sumo-cube-native</url>
+  <url type="bugtracker">https://github.com/Rovrry/sumo-cube-native/issues</url>
+
+  <developer id="io.github.rovrry">
+    <name>SuMo Contributors</name>
+  </developer>
+
+  <provides>
+    <binary>sumo-cube</binary>
+  </provides>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="2.0.0" date="2026-12-13">
+      <description>
+        <p>
+          Complete v2.0 native Rust + GTK4/libadwaita release featuring the 344-case offline algorithm workbench,
+          OpenGL MagLev 3D player, WCA 1.0s hold timer, SmartCube BLE &amp; phone gyro studio,
+          offline ffmpeg solve video exporter, and optional streaming AI coach.
+        </p>
+      </description>
+    </release>
+  </releases>
+</component>

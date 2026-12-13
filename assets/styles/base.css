@@ -461,3 +461,86 @@ row:focus-visible {
     color: #dc2626;
     border-color: rgba(239, 68, 68, 0.45);
 }
+
+/* Smart Cube Studio & 2D Net */
+.sumo-smart-toolbar {
+    background-color: @sumo_bg_surface;
+    border-bottom: 1px solid @sumo_border_subtle;
+    padding: 10px 14px;
+}
+
+.sumo-smart-diag-bar {
+    background-color: @sumo_bg_surface_muted;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 9px;
+    padding: 5px 10px;
+}
+
+.sumo-smart-clock {
+    font-family: "JetBrains Mono", "Fira Code", "Ubuntu Mono", monospace;
+    font-size: 2.4em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: @sumo_text_primary;
+}
+
+.sumo-cube2d-net {
+    border-radius: 10px;
+}
+
+.sumo-smart-qr {
+    background-color: #ffffff;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 10px;
+    padding: 6px;
+}
+
+/* AI Coach Dialog & Secret Service Status Badges */
+.sumo-badge-warning {
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.40);
+}
+
+.sumo-badge-danger {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.38);
+}
+
+.sumo-ai-insight-card {
+    background-color: @sumo_accent_soft;
+    border: 1px solid alpha(@sumo_accent, 0.35);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.sumo-ai-streaming-card {
+    background-color: @sumo_bg_surface_muted;
+    border: 1px solid @sumo_border_subtle;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+/* Lightweight CubeNeko Floating Overlay (0% Idle CPU) */
+.sumo-mascot-fab {
+    background-color: @sumo_bg_surface;
+    color: @sumo_text_primary;
+    border: 1px solid @sumo_border_strong;
+    border-radius: 9999px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sumo-mascot-fab:hover {
+    background-color: @sumo_bg_hover;
+    border-color: @sumo_accent;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+
+.sumo-mascot-popover {
+    padding: 6px;
+}

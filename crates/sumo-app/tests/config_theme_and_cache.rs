@@ -7,8 +7,15 @@ use sumo_app::app_state::{AppState, StateEvent};
 use sumo_app::config::{AppConfig, CaseCardScale, XdgPaths};
 use sumo_app::gl_loader::create_glow_context;
 use sumo_app::svg_cache::{render_svg_to_pixbuf, ByteBudgetLru, SvgTextureCache, MAX_CACHE_BYTES};
-use sumo_app::theme::{build_accent_css, AccentTheme, ThemeMode, BASE_CSS};
+use sumo_app::theme::{
+    build_accent_css, build_accent_css_with_options, AccentTheme, ThemeMode, BASE_CSS,
+    GLASS_V422_CSS,
+};
 use sumo_app::ui::about_dialog::is_allowed_external_url;
+use sumo_app::ui::glass_nav_pill::{
+    compute_normalized_initial_velocity, interpolate_lens_rect, LensRect, NAV_SPRING_DAMPING_RATIO,
+    NAV_SPRING_MASS, NAV_SPRING_STIFFNESS,
+};
 use sumo_core::{AppLocale, CubeMode, TimerStartMode, WcaColorId};
 use sumo_storage::Storage;
 
@@ -36,6 +43,7 @@ fn test_app_config_toml_roundtrip_and_missing_file_defaults() {
     assert_eq!(defaults.front_color, WcaColorId::Green);
     assert_eq!(defaults.timer_start_mode, TimerStartMode::Hold);
     assert!(defaults.stage_mask_auto);
+    assert!(!defaults.reduce_transparency);
 
     let custom = AppConfig {
         theme_mode: ThemeMode::Dark,
@@ -47,6 +55,7 @@ fn test_app_config_toml_roundtrip_and_missing_file_defaults() {
         front_color: WcaColorId::Blue,
         timer_start_mode: TimerStartMode::Instant,
         stage_mask_auto: false,
+        reduce_transparency: true,
         ..AppConfig::default()
     };
 
@@ -78,6 +87,17 @@ fn test_accent_css_all_five_palettes_light_and_dark() {
     assert!(BASE_CSS.contains(".sumo-card"));
     assert!(BASE_CSS.contains(".sumo-formula-strip"));
     assert!(BASE_CSS.contains(".sumo-pill"));
+    assert!(BASE_CSS.contains(".sumo-glass-capsule"));
+    assert!(BASE_CSS.contains(".sumo-nav-lens"));
+    assert!(BASE_CSS.contains(".sumo-cube3d-hud"));
+    assert!(
+        !BASE_CSS.contains("backdrop-filter:"),
+        "BASE_CSS must remain GTK 4.14-compatible without backdrop-filter properties"
+    );
+    assert!(GLASS_V422_CSS.contains("backdrop-filter"));
+    assert!(GLASS_V422_CSS.contains(".sumo-glass-capsule"));
+    assert!(GLASS_V422_CSS.contains(".sumo-sidebar"));
+    assert!(GLASS_V422_CSS.contains(".sumo-cube3d-hud"));
 
     let mut rendered = HashSet::new();
     for accent in AccentTheme::ALL {
@@ -86,13 +106,63 @@ fn test_accent_css_all_five_palettes_light_and_dark() {
             assert!(css.contains("@define-color sumo_accent"));
             assert!(css.contains("@define-color accent_bg_color"));
             assert!(css.contains("@define-color sumo_bg_canvas"));
+            assert!(css.contains("@define-color sumo_glass_bg_top"));
+            assert!(css.contains("@define-color sumo_halo_1"));
             assert!(
-                rendered.insert(css),
+                rendered.insert(css.clone()),
                 "expected distinct CSS for ({accent:?}, is_dark={is_dark})"
             );
+
+            let reduced = build_accent_css_with_options(accent, is_dark, true);
+            assert_ne!(
+                css, reduced,
+                "reduce_transparency should alter surface/glass opacity tokens"
+            );
+            assert!(rendered.insert(reduced));
         }
     }
-    assert_eq!(rendered.len(), 10);
+    assert_eq!(rendered.len(), 20);
+}
+
+#[test]
+fn test_glass_nav_pill_spring_math_and_velocity_clamping() {
+    const {
+        assert!(NAV_SPRING_DAMPING_RATIO >= 0.75 && NAV_SPRING_DAMPING_RATIO <= 0.95);
+        assert!(NAV_SPRING_MASS > 0.0);
+        assert!(NAV_SPRING_STIFFNESS >= 300.0);
+    }
+
+    let from = LensRect {
+        x: 10.0,
+        width: 80.0,
+        height: 32.0,
+    };
+    let to = LensRect {
+        x: 110.0,
+        width: 100.0,
+        height: 32.0,
+    };
+
+    let mid = interpolate_lens_rect(from, to, 0.5);
+    assert!((mid.x - 60.0).abs() < 1e-6);
+    assert!((mid.width - 90.0).abs() < 1e-6);
+
+    // Slight spring overshoot (progress > 1.0) moves cleanly past target before settling back.
+    let over = interpolate_lens_rect(from, to, 1.05);
+    assert!(over.x > to.x);
+    assert!(over.width > to.width);
+
+    // Negative overshoot clamps width/height safely >= 1.0.
+    let extreme = interpolate_lens_rect(from, to, -10.0);
+    assert!(extreme.width >= 1.0);
+    assert!(extreme.height >= 1.0);
+
+    // Velocity normalization preserves direction and clamps extreme bursts.
+    assert!((compute_normalized_initial_velocity(200.0, 100.0) - 2.0).abs() < 1e-6);
+    assert!((compute_normalized_initial_velocity(5000.0, 100.0) - 8.0).abs() < 1e-6);
+    assert!((compute_normalized_initial_velocity(-5000.0, 100.0) + 8.0).abs() < 1e-6);
+    assert_eq!(compute_normalized_initial_velocity(120.0, 0.2), 0.0);
+    assert_eq!(compute_normalized_initial_velocity(f64::NAN, 100.0), 0.0);
 }
 
 #[test]

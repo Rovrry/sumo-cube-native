@@ -191,12 +191,12 @@ impl AppState {
 
     /// Updates theme mode, applies GTK CSS, saves config, and notifies listeners.
     pub fn set_theme_mode(&self, theme_mode: ThemeMode) {
-        let accent = {
+        let (accent, reduce_transparency) = {
             let mut inner = self.inner.borrow_mut();
             inner.config.theme_mode = theme_mode;
-            inner.config.accent_theme
+            (inner.config.accent_theme, inner.config.reduce_transparency)
         };
-        theme::apply_theme(theme_mode, accent);
+        theme::apply_theme_with_options(theme_mode, accent, reduce_transparency);
         self.save_config();
         self.notify(StateEvent::ThemeChanged);
         self.notify(StateEvent::ConfigChanged);
@@ -211,12 +211,28 @@ impl AppState {
 
     /// Updates accent theme, hot-reloads GTK CSS, saves config, and notifies listeners.
     pub fn set_accent_theme(&self, accent: AccentTheme) {
-        let theme_mode = {
+        let (theme_mode, reduce_transparency) = {
             let mut inner = self.inner.borrow_mut();
             inner.config.accent_theme = accent;
-            inner.config.theme_mode
+            (inner.config.theme_mode, inner.config.reduce_transparency)
         };
-        theme::apply_theme(theme_mode, accent);
+        theme::apply_theme_with_options(theme_mode, accent, reduce_transparency);
+        self.save_config();
+        self.notify(StateEvent::ThemeChanged);
+        self.notify(StateEvent::ConfigChanged);
+    }
+
+    /// Toggles reduced-transparency high-contrast fallback, hot-reloads CSS, and persists config.
+    pub fn set_reduce_transparency(&self, enabled: bool) {
+        let (theme_mode, accent) = {
+            let mut inner = self.inner.borrow_mut();
+            if inner.config.reduce_transparency == enabled {
+                return;
+            }
+            inner.config.reduce_transparency = enabled;
+            (inner.config.theme_mode, inner.config.accent_theme)
+        };
+        theme::apply_theme_with_options(theme_mode, accent, enabled);
         self.save_config();
         self.notify(StateEvent::ThemeChanged);
         self.notify(StateEvent::ConfigChanged);

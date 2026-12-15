@@ -719,13 +719,15 @@ impl TimerView {
         stage.append(&controls_row);
         body_split.append(&stage);
 
-        // Right Sidebar: Stats Cards + History List
+        // Right Floating Glass Sidebar: Stats Cards + History List
         let sidebar = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
         sidebar.add_css_class("sumo-timer-sidebar");
+        sidebar.set_overflow(gtk4::Overflow::Hidden);
         sidebar.set_size_request(340, -1);
         sidebar.set_vexpand(true);
-        sidebar.set_margin_top(0);
-        sidebar.set_margin_bottom(0);
+        sidebar.set_margin_top(12);
+        sidebar.set_margin_bottom(14);
+        sidebar.set_margin_end(14);
 
         let sidebar_inner = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
         sidebar_inner.set_margin_top(14);

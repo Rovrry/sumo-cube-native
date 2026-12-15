@@ -1,52 +1,211 @@
-/* SuMo Native Linux Workbench Base GTK4 Stylesheet */
+/* SuMo Native Linux Workbench — Three-Layer Liquid Glass GTK4 Stylesheet
+ * 100% compatible with GTK 4.14+. Progressive GTK 4.22+ blur rules live in glass_v422.css.
+ */
 
+/* ============================================================================
+ * Layer 0: Ambient Mesh Canvas & Transparent Floating HeaderBar
+ * ============================================================================ */
 window.sumo-window {
     background-color: @sumo_bg_canvas;
+    background-image:
+        radial-gradient(circle at 10% 4%, @sumo_halo_1 0%, transparent 56%),
+        radial-gradient(circle at 88% 12%, @sumo_halo_2 0%, transparent 52%),
+        radial-gradient(circle at 62% 94%, @sumo_halo_3 0%, transparent 58%),
+        radial-gradient(circle at 26% 0%, @sumo_halo_corner 0%, transparent 42%);
     color: @sumo_text_primary;
 }
 
 .sumo-canvas {
-    background-color: @sumo_bg_canvas;
+    background-color: transparent;
     color: @sumo_text_primary;
 }
 
-.sumo-sidebar {
-    background-color: @sumo_bg_sidebar;
-    border-right: 1px solid @sumo_border_subtle;
+headerbar.sumo-headerbar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    min-height: 54px;
+    padding: 8px 12px 4px 12px;
 }
 
+headerbar.sumo-headerbar windowcontrols > button {
+    border-radius: 9999px;
+    background-color: @sumo_glass_bg_top;
+    border: 1px solid @sumo_glass_outer_ring;
+    box-shadow: inset 0 1px 0 @sumo_glass_spec_top;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+headerbar.sumo-headerbar windowcontrols > button:hover {
+    background-color: @sumo_lens_bg_top;
+}
+
+/* ============================================================================
+ * Layer 2: Floating Functional Glass Capsules & Spring Navigation Lens
+ * ============================================================================ */
+.sumo-glass-capsule {
+    border-radius: 9999px;
+    padding: 4px;
+    background-image: linear-gradient(145deg, @sumo_glass_bg_top, @sumo_glass_bg_bottom);
+    border: 1px solid @sumo_glass_outer_ring;
+    box-shadow:
+        0 10px 26px @sumo_glass_shadow_far,
+        0 2px 6px @sumo_glass_shadow_near,
+        inset 0 1px 0 @sumo_glass_spec_top,
+        inset 0 -1px 0 @sumo_glass_spec_bottom;
+    transition: box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sumo-capsule-btn {
+    border-radius: 9999px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 6px;
+    border: none;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    color: @sumo_text_primary;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 160ms ease;
+}
+
+.sumo-capsule-btn:hover {
+    background-color: @sumo_well_bg;
+}
+
+.sumo-capsule-btn > button {
+    border-radius: 9999px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 6px;
+    border: none;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    color: @sumo_text_primary;
+}
+
+.sumo-capsule-btn > button:hover {
+    background-color: @sumo_well_bg;
+}
+
+.sumo-nav-pill {
+    padding: 4px;
+}
+
+.sumo-nav-track {
+    background-color: transparent;
+}
+
+.sumo-nav-lens {
+    border-radius: 9999px;
+    background-image: linear-gradient(180deg, @sumo_lens_bg_top, @sumo_lens_bg_bottom);
+    border: 1px solid @sumo_glass_outer_ring;
+    box-shadow:
+        0 3px 10px @sumo_lens_shadow,
+        inset 0 1px 0 @sumo_lens_spec_top;
+}
+
+.sumo-nav-tab {
+    border-radius: 9999px;
+    padding: 5px 14px;
+    min-height: 32px;
+    border: none;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    color: @sumo_text_secondary;
+    font-weight: 600;
+    font-size: 0.92em;
+    transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sumo-nav-tab:hover {
+    color: @sumo_text_primary;
+    background-color: @sumo_well_bg;
+}
+
+.sumo-nav-tab.active {
+    color: @sumo_text_primary;
+    background-color: transparent;
+}
+
+.sumo-nav-tab.active image {
+    color: @sumo_accent;
+}
+
+/* Floating Inset Rounded Glass Sidebar */
+.sumo-sidebar {
+    margin: 62px 0 12px 12px;
+    border-radius: 18px;
+    background-color: @sumo_bg_sidebar;
+    background-image: linear-gradient(165deg, @sumo_glass_sidebar_top, @sumo_glass_sidebar_bottom);
+    border: 1px solid @sumo_glass_outer_ring;
+    box-shadow:
+        0 12px 30px @sumo_glass_shadow_far,
+        0 2px 8px @sumo_glass_shadow_near,
+        inset 0 1px 0 @sumo_glass_spec_top,
+        inset 0 -1px 0 @sumo_glass_spec_bottom;
+}
+
+/* ============================================================================
+ * Layer 1: Content Layer Elevated Surfaces & Cards
+ * ============================================================================ */
 .sumo-card {
     background-color: @sumo_bg_surface;
     color: @sumo_text_primary;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 12px;
+    border-radius: 15px;
     padding: 12px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    transition: background-color 150ms ease, border-color 140ms ease, box-shadow 150ms ease;
+    box-shadow:
+        0 2px 10px @sumo_card_shadow_far,
+        0 1px 2px @sumo_card_shadow_near,
+        inset 0 1px 0 @sumo_card_highlight;
+    transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sumo-card:hover {
+    background-color: @sumo_bg_surface_hover;
     border-color: @sumo_border_strong;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    box-shadow:
+        0 10px 24px @sumo_card_shadow_far,
+        0 2px 6px @sumo_card_shadow_near,
+        inset 0 1px 0 @sumo_card_highlight;
 }
 
 .sumo-card.selected {
+    background-color: @sumo_bg_surface_hover;
     border-color: @sumo_accent;
-    box-shadow: 0 0 0 1px @sumo_accent;
+    box-shadow:
+        0 0 0 1px @sumo_accent,
+        0 8px 22px @sumo_accent_glow,
+        inset 0 1px 0 @sumo_card_highlight;
 }
 
 .sumo-pref-group {
     background-color: @sumo_bg_surface;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 16px;
+    box-shadow:
+        0 2px 10px @sumo_card_shadow_far,
+        inset 0 1px 0 @sumo_card_highlight;
 }
 
 .sumo-placeholder-card {
     background-color: @sumo_bg_surface;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 16px;
+    border-radius: 18px;
     padding: 28px;
+    box-shadow:
+        0 4px 16px @sumo_card_shadow_far,
+        inset 0 1px 0 @sumo_card_highlight;
 }
 
 .sumo-formula-strip {
@@ -54,25 +213,27 @@ window.sumo-window {
     background-color: @sumo_bg_surface_muted;
     color: @sumo_text_primary;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 8px;
-    padding: 6px 10px;
+    border-radius: 10px;
+    padding: 7px 11px;
 }
 
 .sumo-pill {
     border-radius: 9999px;
     padding: 3px 10px;
     border: 1px solid @sumo_border_subtle;
-    background-color: @sumo_bg_surface_muted;
+    background-color: @sumo_well_bg;
     color: @sumo_text_secondary;
     font-size: 0.85em;
     font-weight: 600;
-    transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 160ms ease;
 }
 
 .sumo-pill-accent {
     background-color: @sumo_accent_soft;
     color: @sumo_accent;
-    border-color: alpha(@sumo_accent, 0.35);
+    border-color: @sumo_accent_border;
 }
 
 .sumo-wca-pill {
@@ -81,27 +242,66 @@ window.sumo-window {
     border-radius: 9999px;
     border: 1px solid @sumo_border_strong;
     padding: 0;
+    transition: outline-color 150ms ease, border-color 150ms ease;
 }
 
-.sumo-wca-pill.selected {
+.sumo-wca-pill.selected,
+.sumo-wca-pill:checked {
     outline: 2px solid @sumo_accent;
     outline-offset: 2px;
 }
 
+/* Recessed Glass Well Segmented Controls */
 .sumo-segmented {
-    background-color: @sumo_bg_surface_muted;
-    border: 1px solid @sumo_border_subtle;
-    border-radius: 10px;
+    background-color: @sumo_well_bg;
+    border: 1px solid @sumo_well_border;
+    border-radius: 11px;
     padding: 3px;
+    box-shadow: inset 0 1px 2px @sumo_glass_spec_bottom;
 }
 
+.sumo-seg-btn {
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: none;
+    background-color: transparent;
+    background-image: none;
+    color: @sumo_text_secondary;
+    font-weight: 600;
+    font-size: 0.9em;
+    box-shadow: none;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 160ms ease,
+        box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sumo-seg-btn:hover {
+    color: @sumo_text_primary;
+}
+
+.sumo-seg-btn:checked {
+    background-image: linear-gradient(180deg, @sumo_lens_bg_top, @sumo_lens_bg_bottom);
+    color: @sumo_text_primary;
+    box-shadow:
+        0 2px 8px @sumo_lens_shadow,
+        inset 0 1px 0 @sumo_lens_spec_top;
+}
+
+/* Primary & Ghost Buttons */
 .sumo-btn-primary {
     background-color: @sumo_accent;
+    background-image: linear-gradient(180deg, alpha(#ffffff, 0.14), transparent);
     color: @sumo_accent_fg;
-    border-radius: 8px;
+    border: 1px solid alpha(#ffffff, 0.16);
+    border-radius: 10px;
     padding: 6px 14px;
     font-weight: 600;
-    transition: background-color 130ms ease, opacity 130ms ease;
+    box-shadow:
+        0 3px 10px @sumo_accent_glow,
+        inset 0 1px 0 alpha(#ffffff, 0.28);
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 140ms ease;
 }
 
 .sumo-btn-primary:hover {
@@ -109,16 +309,19 @@ window.sumo-window {
 }
 
 .sumo-btn-ghost {
-    background-color: transparent;
+    background-color: @sumo_bg_surface;
     color: @sumo_text_secondary;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 8px;
+    border-radius: 9px;
     padding: 6px 12px;
-    transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+    box-shadow: inset 0 1px 0 @sumo_card_highlight;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 160ms ease,
+        border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sumo-btn-ghost:hover {
-    background-color: @sumo_bg_hover;
+    background-color: @sumo_bg_surface_hover;
     color: @sumo_text_primary;
     border-color: @sumo_border_strong;
 }
@@ -138,16 +341,17 @@ row:focus-visible {
     outline-offset: 2px;
 }
 
+/* Sidebar Typography & Rows */
 .sumo-section-title {
-    font-size: 0.85em;
+    font-size: 0.82em;
     font-weight: 700;
     color: @sumo_text_muted;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
 }
 
 .sumo-folder-header {
     padding: 4px 6px;
-    border-radius: 8px;
+    border-radius: 9px;
 }
 
 .sumo-folder-title {
@@ -157,25 +361,30 @@ row:focus-visible {
 }
 
 .sumo-sidebar-row {
-    border-radius: 9px;
-    padding: 2px;
+    border-radius: 11px;
+    padding: 2px 4px;
     border: 1px solid transparent;
-    transition: background-color 120ms ease, border-color 120ms ease;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sumo-sidebar-row:hover {
-    background-color: @sumo_bg_hover;
+    background-color: @sumo_well_bg;
 }
 
 .sumo-sidebar-row.selected {
     background-color: @sumo_accent_soft;
-    border-color: alpha(@sumo_accent, 0.35);
+    border-color: @sumo_accent_border;
+    box-shadow:
+        inset 3px 0 0 @sumo_accent,
+        inset 0 1px 0 @sumo_card_highlight;
 }
 
 .sumo-mini-progress trough {
     min-height: 4px;
     border-radius: 9999px;
-    background-color: @sumo_bg_surface_muted;
+    background-color: @sumo_well_bg;
 }
 
 .sumo-mini-progress progress {
@@ -184,57 +393,43 @@ row:focus-visible {
     background-color: @sumo_accent;
 }
 
-.sumo-seg-btn {
-    padding: 4px 10px;
-    border-radius: 7px;
-    border: none;
-    background-color: transparent;
-    color: @sumo_text_secondary;
-    font-weight: 600;
-    font-size: 0.9em;
-}
-
-.sumo-seg-btn:checked {
-    background-color: @sumo_bg_surface;
-    color: @sumo_text_primary;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-.sumo-wca-pill:checked {
-    outline: 2px solid @sumo_accent;
-    outline-offset: 2px;
-}
-
+/* Workbench Grid & Detail Pane (Top Clearance beneath Floating Header Capsules) */
 .sumo-grid-toolbar {
-    border-bottom: 1px solid @sumo_border_subtle;
+    padding-top: 56px;
     padding-bottom: 8px;
+    border-bottom: 1px solid @sumo_border_subtle;
 }
 
 .sumo-state-grid {
-    padding: 10px;
+    padding: 10px 12px 18px 12px;
+    background-color: transparent;
 }
 
 .sumo-state-grid > child {
     padding: 5px;
-    border-radius: 14px;
+    border-radius: 16px;
     background-color: transparent;
 }
 
 .sumo-state-grid > child:selected .sumo-card {
+    background-color: @sumo_bg_surface_hover;
     border-color: @sumo_accent;
-    box-shadow: 0 0 0 1px @sumo_accent;
+    box-shadow:
+        0 0 0 1px @sumo_accent,
+        0 8px 22px @sumo_accent_glow,
+        inset 0 1px 0 @sumo_card_highlight;
 }
 
 .sumo-card-compact {
-    padding: 8px;
+    padding: 9px;
 }
 
 .sumo-card-comfortable {
-    padding: 12px;
+    padding: 13px;
 }
 
 .sumo-card-large {
-    padding: 14px;
+    padding: 15px;
 }
 
 .sumo-card-title {
@@ -243,35 +438,64 @@ row:focus-visible {
 }
 
 .sumo-detail-pane {
+    padding-top: 56px;
     border-left: 1px solid @sumo_border_subtle;
 }
 
+/* 3D MagLev Slot & Floating Clear Glass HUD */
 .sumo-cube3d-slot {
     background-color: @sumo_bg_surface;
-    border: 1px solid @sumo_border_subtle;
-    border-radius: 14px;
+    border: 1px solid @sumo_border_strong;
+    border-radius: 18px;
+    box-shadow:
+        0 10px 26px @sumo_card_shadow_far,
+        0 2px 6px @sumo_card_shadow_near,
+        inset 0 1px 0 @sumo_card_highlight;
+}
+
+.sumo-cube3d-canvas {
+    border-radius: 17px;
+}
+
+.sumo-cube3d-toolbar {
+    padding: 6px 8px;
+}
+
+.sumo-cube3d-hud {
+    margin: 0 10px 10px 10px;
+    padding: 6px 10px;
+    border-radius: 16px;
+    background-image: linear-gradient(145deg, @sumo_hud_bg_top, @sumo_hud_bg_bottom);
+    border: 1px solid @sumo_glass_outer_ring;
+    box-shadow:
+        0 8px 22px @sumo_glass_shadow_far,
+        inset 0 1px 0 @sumo_glass_spec_top,
+        inset 0 -1px 0 @sumo_glass_spec_bottom;
+    transition: box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sumo-move-tile {
     background-color: @sumo_bg_surface_muted;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 8px;
-    padding: 4px 5px;
+    border-radius: 9px;
+    padding: 4px 6px;
 }
 
 .sumo-badge-success {
-    background-color: rgba(34, 197, 94, 0.16);
-    color: #15803d;
-    border-color: rgba(34, 197, 94, 0.35);
+    background-color: @sumo_success_bg;
+    color: @sumo_success_fg;
+    border-color: @sumo_success_border;
 }
 
 .sumo-btn-danger {
     background-color: rgba(239, 68, 68, 0.12);
     color: #dc2626;
     border: 1px solid rgba(239, 68, 68, 0.35);
-    border-radius: 8px;
+    border-radius: 9px;
     padding: 6px 12px;
     font-weight: 600;
+    transition: background-color 160ms ease;
 }
 
 .sumo-btn-danger:hover {
@@ -283,11 +507,11 @@ row:focus-visible {
     font-weight: 600;
     min-height: 28px;
     padding: 3px 6px;
-    border-radius: 7px;
+    border-radius: 8px;
 }
 
 .sumo-validation-ok {
-    color: #15803d;
+    color: @sumo_success_fg;
     font-weight: 600;
 }
 
@@ -296,21 +520,11 @@ row:focus-visible {
     font-weight: 600;
 }
 
-.sumo-cube3d-canvas {
-    border-top-left-radius: 13px;
-    border-top-right-radius: 13px;
-}
-
-.sumo-cube3d-toolbar {
-    border-top: 1px solid @sumo_border_subtle;
-    padding: 6px 8px;
-}
-
 .sumo-mini-btn {
     min-height: 26px;
     min-width: 26px;
     padding: 2px 7px;
-    border-radius: 7px;
+    border-radius: 8px;
     font-size: 0.82em;
     font-weight: 600;
 }
@@ -318,7 +532,7 @@ row:focus-visible {
 .sumo-painter-canvas {
     background-color: @sumo_bg_surface_muted;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 12px;
+    border-radius: 14px;
 }
 
 .sumo-palette-swatch {
@@ -336,18 +550,33 @@ row:focus-visible {
 
 .sumo-search-row {
     padding: 8px 10px;
-    border-radius: 10px;
+    border-radius: 11px;
 }
 
-/* WCA Speedcubing Timer View */
+.sumo-glass-dialog {
+    background-color: @sumo_bg_sidebar;
+    background-image: linear-gradient(165deg, @sumo_glass_sidebar_top, @sumo_glass_sidebar_bottom);
+}
+
+/* ============================================================================
+ * WCA Speedcubing Timer View
+ * ============================================================================ */
 .sumo-timer-toolbar {
+    padding: 64px 16px 10px 16px;
     border-bottom: 1px solid @sumo_border_subtle;
-    padding: 10px 14px;
 }
 
 .sumo-timer-sidebar {
+    margin: 12px 14px 14px 0;
+    border-radius: 18px;
     background-color: @sumo_bg_sidebar;
-    border-left: 1px solid @sumo_border_subtle;
+    background-image: linear-gradient(165deg, @sumo_glass_sidebar_top, @sumo_glass_sidebar_bottom);
+    border: 1px solid @sumo_glass_outer_ring;
+    box-shadow:
+        0 12px 30px @sumo_glass_shadow_far,
+        0 2px 8px @sumo_glass_shadow_near,
+        inset 0 1px 0 @sumo_glass_spec_top,
+        inset 0 -1px 0 @sumo_glass_spec_bottom;
 }
 
 .sumo-timer-scramble {
@@ -361,23 +590,29 @@ row:focus-visible {
 .sumo-timer-pad {
     background-color: @sumo_bg_surface;
     border: 2px solid @sumo_border_subtle;
-    border-radius: 18px;
+    border-radius: 22px;
     padding: 24px;
-    transition: background-color 120ms ease, border-color 120ms ease;
+    box-shadow:
+        0 10px 26px @sumo_card_shadow_far,
+        inset 0 1px 0 @sumo_card_highlight;
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 140ms ease;
 }
 
 .sumo-timer-pad.sumo-timer-holding {
     border-color: #ef4444;
-    background-color: rgba(239, 68, 68, 0.08);
+    background-color: rgba(239, 68, 68, 0.09);
 }
 
 .sumo-timer-pad.sumo-timer-ready {
     border-color: #22c55e;
-    background-color: rgba(34, 197, 94, 0.10);
+    background-color: rgba(34, 197, 94, 0.11);
 }
 
 .sumo-timer-pad.sumo-timer-running {
     border-color: @sumo_accent;
+    box-shadow:
+        0 0 0 1px @sumo_accent,
+        0 12px 28px @sumo_accent_glow;
 }
 
 .sumo-timer-clock {
@@ -403,7 +638,7 @@ row:focus-visible {
 .sumo-timer-hold-bar trough {
     min-height: 6px;
     border-radius: 9999px;
-    background-color: @sumo_bg_surface_muted;
+    background-color: @sumo_well_bg;
 }
 
 .sumo-timer-hold-bar progress {
@@ -423,8 +658,9 @@ row:focus-visible {
 .sumo-timer-stat-card {
     background-color: @sumo_bg_surface;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 8px 10px;
+    box-shadow: inset 0 1px 0 @sumo_card_highlight;
 }
 
 .sumo-timer-stat-value {
@@ -445,7 +681,7 @@ row:focus-visible {
 .sumo-timer-penalty-btn {
     min-height: 24px;
     padding: 2px 8px;
-    border-radius: 7px;
+    border-radius: 8px;
     font-size: 0.8em;
     font-weight: 700;
 }
@@ -462,18 +698,20 @@ row:focus-visible {
     border-color: rgba(239, 68, 68, 0.45);
 }
 
-/* Smart Cube Studio & 2D Net */
+/* ============================================================================
+ * Smart Cube Studio, Settings & AI Coach
+ * ============================================================================ */
 .sumo-smart-toolbar {
     background-color: @sumo_bg_surface;
     border-bottom: 1px solid @sumo_border_subtle;
-    padding: 10px 14px;
+    padding: 64px 16px 10px 16px;
 }
 
 .sumo-smart-diag-bar {
     background-color: @sumo_bg_surface_muted;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 9px;
-    padding: 5px 10px;
+    border-radius: 10px;
+    padding: 6px 10px;
 }
 
 .sumo-smart-clock {
@@ -491,11 +729,14 @@ row:focus-visible {
 .sumo-smart-qr {
     background-color: #ffffff;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 6px;
 }
 
-/* AI Coach Dialog & Secret Service Status Badges */
+.sumo-settings-scroll {
+    padding-top: 56px;
+}
+
 .sumo-badge-warning {
     background-color: rgba(245, 158, 11, 0.16);
     color: #b45309;
@@ -510,35 +751,43 @@ row:focus-visible {
 
 .sumo-ai-insight-card {
     background-color: @sumo_accent_soft;
-    border: 1px solid alpha(@sumo_accent, 0.35);
-    border-radius: 10px;
+    border: 1px solid @sumo_accent_border;
+    border-radius: 12px;
     padding: 10px 12px;
 }
 
 .sumo-ai-streaming-card {
     background-color: @sumo_bg_surface_muted;
     border: 1px solid @sumo_border_subtle;
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 12px;
 }
 
-/* Lightweight CubeNeko Floating Overlay (0% Idle CPU) */
+/* ============================================================================
+ * Lightweight CubeNeko Floating Overlay (0% Idle CPU)
+ * ============================================================================ */
 .sumo-mascot-fab {
-    background-color: @sumo_bg_surface;
+    background-image: linear-gradient(145deg, @sumo_glass_bg_top, @sumo_glass_bg_bottom);
     color: @sumo_text_primary;
-    border: 1px solid @sumo_border_strong;
+    border: 1px solid @sumo_glass_outer_ring;
     border-radius: 9999px;
     min-width: 48px;
     min-height: 48px;
     padding: 8px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    box-shadow:
+        0 10px 24px @sumo_glass_shadow_far,
+        0 2px 6px @sumo_glass_shadow_near,
+        inset 0 1px 0 @sumo_glass_spec_top;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sumo-mascot-fab:hover {
-    background-color: @sumo_bg_hover;
     border-color: @sumo_accent;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    box-shadow:
+        0 12px 28px @sumo_accent_glow,
+        inset 0 1px 0 @sumo_glass_spec_top;
 }
 
 .sumo-mascot-popover {

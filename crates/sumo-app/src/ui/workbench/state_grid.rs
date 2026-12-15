@@ -105,10 +105,10 @@ impl StateGridPane {
         root.set_hexpand(true);
         root.set_vexpand(true);
 
-        // Top toolbar container
+        // Top toolbar container (top padding clears floating HeaderBar capsules)
         let toolbar = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
         toolbar.add_css_class("sumo-grid-toolbar");
-        toolbar.set_margin_top(10);
+        toolbar.set_margin_top(0);
         toolbar.set_margin_bottom(8);
         toolbar.set_margin_start(12);
         toolbar.set_margin_end(12);

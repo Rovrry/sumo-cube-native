@@ -6,6 +6,7 @@ pub mod cube2d_net;
 pub mod cube3d_widget;
 pub mod dialogs;
 pub mod formula_editor;
+pub mod glass_nav_pill;
 pub mod legend_painter;
 pub mod mascot_overlay;
 pub mod search_dialog;

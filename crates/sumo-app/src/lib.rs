@@ -35,7 +35,11 @@ pub fn run() -> glib::ExitCode {
 
         let paths = XdgPaths::resolve();
         let config = AppConfig::load_or_default(&paths.config_path);
-        theme::apply_theme(config.theme_mode, config.accent_theme);
+        theme::apply_theme_with_options(
+            config.theme_mode,
+            config.accent_theme,
+            config.reduce_transparency,
+        );
 
         let mut storage = match Storage::open(&paths.db_path) {
             Ok(db) => db,

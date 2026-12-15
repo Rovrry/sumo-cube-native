@@ -126,11 +126,12 @@ impl Cube3dWidget {
         let root = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         root.set_hexpand(true);
         root.set_vexpand(true);
+        root.set_overflow(gtk4::Overflow::Hidden);
 
         let viewport_stack = gtk4::Stack::new();
         viewport_stack.set_hexpand(true);
         viewport_stack.set_vexpand(true);
-        viewport_stack.set_size_request(-1, 184);
+        viewport_stack.set_size_request(-1, 246);
 
         let gl_area = gtk4::GLArea::new();
         gl_area.add_css_class("sumo-cube3d-canvas");
@@ -138,7 +139,7 @@ impl Cube3dWidget {
         gl_area.set_allowed_apis(gdk::GLAPI::GL | gdk::GLAPI::GLES);
         gl_area.set_hexpand(true);
         gl_area.set_vexpand(true);
-        gl_area.set_size_request(-1, 184);
+        gl_area.set_size_request(-1, 246);
 
         // Graceful non-GL fallback view
         let fallback_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
@@ -172,11 +173,18 @@ impl Cube3dWidget {
         viewport_stack.add_named(&gl_area, Some("gl"));
         viewport_stack.add_named(&fallback_box, Some("fallback"));
         viewport_stack.set_visible_child_name("gl");
-        root.append(&viewport_stack);
 
-        // Compact bottom control dock
-        let toolbar = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+        let viewport_overlay = gtk4::Overlay::new();
+        viewport_overlay.set_hexpand(true);
+        viewport_overlay.set_vexpand(true);
+        viewport_overlay.set_child(Some(&viewport_stack));
+
+        // Floating translucent Clear Glass HUD dock overlaid at bottom of 3D viewport
+        let toolbar = gtk4::Box::new(gtk4::Orientation::Vertical, 5);
         toolbar.add_css_class("sumo-cube3d-toolbar");
+        toolbar.add_css_class("sumo-cube3d-hud");
+        toolbar.set_valign(gtk4::Align::End);
+        toolbar.set_halign(gtk4::Align::Fill);
 
         // Row 1: Step Back | Play/Pause | Step Forward | Timeline Scale | i/N | Reset View
         let row1 = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
@@ -256,7 +264,8 @@ impl Cube3dWidget {
         row2.append(&mask_btn);
 
         toolbar.append(&row2);
-        root.append(&toolbar);
+        viewport_overlay.add_overlay(&toolbar);
+        root.append(&viewport_overlay);
 
         let inner = Rc::new(Cube3dInner {
             gl_area: gl_area.clone(),

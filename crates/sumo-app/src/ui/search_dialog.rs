@@ -102,12 +102,14 @@ pub fn open_search_dialog(
     };
 
     let dialog = adw::Dialog::new();
+    dialog.add_css_class("sumo-glass-dialog");
     dialog.set_title(tr(locale, "全局搜索 (Ctrl+K)", "Global Search (Ctrl+K)"));
     dialog.set_content_width(640);
     dialog.set_content_height(500);
     dialog.set_can_close(true);
 
     let toolbar = adw::ToolbarView::new();
+    toolbar.set_top_bar_style(adw::ToolbarStyle::Flat);
     let header = adw::HeaderBar::new();
     header.set_show_start_title_buttons(false);
     header.set_show_end_title_buttons(true);

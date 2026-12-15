@@ -211,6 +211,8 @@ pub struct AppConfig {
     pub sound_enabled: bool,
     #[serde(default)]
     pub mascot_enabled: bool,
+    #[serde(default)]
+    pub reduce_transparency: bool,
 }
 
 impl Default for AppConfig {
@@ -228,6 +230,7 @@ impl Default for AppConfig {
             ai: AiSettingsConfig::default(),
             sound_enabled: true,
             mascot_enabled: false,
+            reduce_transparency: false,
         }
     }
 }

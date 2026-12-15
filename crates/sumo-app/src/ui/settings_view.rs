@@ -79,7 +79,7 @@ pub struct SettingsView {
     inner: Rc<SettingsInner>,
 }
 
-type SettingsUiKey = (ThemeMode, AccentTheme, AppLocale, CaseCardScale);
+type SettingsUiKey = (ThemeMode, AccentTheme, AppLocale, CaseCardScale, bool);
 
 struct AiControlsHandle {
     preset_id: Cell<&'static str>,
@@ -116,6 +116,7 @@ struct SettingsInner {
     ai_controls: RefCell<Option<Rc<AiControlsHandle>>>,
     sound_switch: RefCell<Option<gtk4::Switch>>,
     mascot_switch: RefCell<Option<gtk4::Switch>>,
+    reduce_transparency_switch: RefCell<Option<gtk4::Switch>>,
 }
 
 impl SettingsView {
@@ -128,13 +129,14 @@ impl SettingsView {
     ) -> Self {
         let root = gtk4::ScrolledWindow::new();
         root.add_css_class("sumo-canvas");
+        root.add_css_class("sumo-settings-scroll");
         root.set_hexpand(true);
         root.set_vexpand(true);
         root.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
 
         let clamp = adw::Clamp::new();
         clamp.set_maximum_size(820);
-        clamp.set_margin_top(20);
+        clamp.set_margin_top(14);
         clamp.set_margin_bottom(28);
         clamp.set_margin_start(20);
         clamp.set_margin_end(20);
@@ -155,6 +157,7 @@ impl SettingsView {
             ai_controls: RefCell::new(None),
             sound_switch: RefCell::new(None),
             mascot_switch: RefCell::new(None),
+            reduce_transparency_switch: RefCell::new(None),
         });
 
         let sub_id = {
@@ -174,6 +177,7 @@ impl SettingsView {
                             cfg.accent_theme,
                             cfg.locale,
                             cfg.case_card_scale,
+                            cfg.reduce_transparency,
                         );
                         if inner_ref.last_rendered_key.get() != Some(key) {
                             rebuild_settings_ui(&inner_ref);
@@ -227,6 +231,7 @@ fn rebuild_settings_ui(inner: &Rc<SettingsInner>) {
     *inner.ai_controls.borrow_mut() = None;
     *inner.sound_switch.borrow_mut() = None;
     *inner.mascot_switch.borrow_mut() = None;
+    *inner.reduce_transparency_switch.borrow_mut() = None;
 
     let (cfg, backups) = {
         let guard = inner.state.borrow();
@@ -239,6 +244,7 @@ fn rebuild_settings_ui(inner: &Rc<SettingsInner>) {
         cfg.accent_theme,
         cfg.locale,
         cfg.case_card_scale,
+        cfg.reduce_transparency,
     )));
 
     clear_box_children(&inner.content_box);
@@ -429,6 +435,64 @@ fn rebuild_settings_ui(inner: &Rc<SettingsInner>) {
     }
     scale_row.append(&scale_seg);
     app_group.append(&scale_row);
+
+    // Reduce Transparency / High-Contrast Fallback row
+    let glass_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
+    let glass_text_col = gtk4::Box::new(gtk4::Orientation::Vertical, 2);
+    glass_text_col.set_hexpand(true);
+
+    let glass_title_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+    let glass_lbl = gtk4::Label::new(Some(tr(
+        locale,
+        "减少透明度（高对比降级）",
+        "Reduce Transparency",
+    )));
+    glass_lbl.set_xalign(0.0);
+    glass_title_row.append(&glass_lbl);
+
+    let blur_active = crate::theme::supports_native_backdrop_filter() && !cfg.reduce_transparency;
+    let status_pill = gtk4::Label::new(Some(if blur_active {
+        tr(locale, "GTK 4.22 实时玻璃", "Live Glass Blur")
+    } else {
+        tr(locale, "高对比表面", "High Contrast")
+    }));
+    status_pill.add_css_class("sumo-pill");
+    if blur_active {
+        status_pill.add_css_class("sumo-badge-success");
+    }
+    glass_title_row.append(&status_pill);
+    glass_text_col.append(&glass_title_row);
+
+    let glass_hint = gtk4::Label::new(Some(tr(
+        locale,
+        "关闭顶栏与侧边栏实时背景模糊并提高面板不透明度；系统减弱动态效果会自动同步至导航弹簧。",
+        "Disables live backdrop blur on floating bars and raises panel opacity; system Reduced Motion automatically applies to navigation springs.",
+    )));
+    glass_hint.add_css_class("caption");
+    glass_hint.add_css_class("sumo-muted");
+    glass_hint.set_xalign(0.0);
+    glass_hint.set_wrap(true);
+    glass_text_col.append(&glass_hint);
+    glass_row.append(&glass_text_col);
+
+    let reduce_sw = gtk4::Switch::new();
+    reduce_sw.set_valign(gtk4::Align::Center);
+    reduce_sw.set_active(cfg.reduce_transparency);
+    {
+        let inner_weak = Rc::downgrade(inner);
+        reduce_sw.connect_state_set(move |_, enabled| {
+            if let Some(inner_ref) = inner_weak.upgrade() {
+                if !inner_ref.syncing.get() {
+                    inner_ref.state.set_reduce_transparency(enabled);
+                }
+            }
+            glib::Propagation::Proceed
+        });
+    }
+    *inner.reduce_transparency_switch.borrow_mut() = Some(reduce_sw.clone());
+    glass_row.append(&reduce_sw);
+    app_group.append(&glass_row);
+
     inner.content_box.append(&app_group);
 
     // 3. Backup & Data Migration Group
@@ -544,6 +608,11 @@ fn sync_dynamic_toggles(inner: &Rc<SettingsInner>, cfg: &crate::config::AppConfi
     if let Some(sw) = inner.mascot_switch.borrow().as_ref() {
         if sw.is_active() != cfg.mascot_enabled {
             sw.set_active(cfg.mascot_enabled);
+        }
+    }
+    if let Some(sw) = inner.reduce_transparency_switch.borrow().as_ref() {
+        if sw.is_active() != cfg.reduce_transparency {
+            sw.set_active(cfg.reduce_transparency);
         }
     }
     if let Some(ai) = inner.ai_controls.borrow().as_ref() {

@@ -85,9 +85,10 @@ impl DetailPane {
         // Persistent 3D slot at top of detail pane (kept intact across refreshes)
         let cube3d_slot = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         cube3d_slot.add_css_class("sumo-cube3d-slot");
-        cube3d_slot.set_size_request(-1, 236);
-        cube3d_slot.set_margin_top(10);
-        cube3d_slot.set_margin_bottom(6);
+        cube3d_slot.set_overflow(gtk4::Overflow::Hidden);
+        cube3d_slot.set_size_request(-1, 260);
+        cube3d_slot.set_margin_top(6);
+        cube3d_slot.set_margin_bottom(8);
         cube3d_slot.set_margin_start(12);
         cube3d_slot.set_margin_end(12);
 

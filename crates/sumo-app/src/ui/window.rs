@@ -16,6 +16,7 @@ use crate::ui::about_dialog;
 use crate::ui::ai_report_dialog::open_ai_report_dialog;
 use crate::ui::cube3d_widget::{select_primary_formula, Cube3dWidget};
 use crate::ui::dialogs::{show_toast, tr};
+use crate::ui::glass_nav_pill::GlassNavPill;
 use crate::ui::legend_painter::open_legend_painter_dialog_with_options;
 use crate::ui::mascot_overlay::MascotOverlay;
 use crate::ui::search_dialog::open_search_dialog;
@@ -65,10 +66,17 @@ impl MainWindow {
             .build();
         window.set_size_request(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
         window.add_css_class("sumo-window");
+        if initial_cfg.theme_mode.is_dark() {
+            window.add_css_class("sumo-dark");
+        }
 
         let toast_overlay = adw::ToastOverlay::new();
         let toolbar_view = adw::ToolbarView::new();
+        toolbar_view.set_extend_content_to_top_edge(true);
+        toolbar_view.set_top_bar_style(adw::ToolbarStyle::Flat);
+
         let header_bar = adw::HeaderBar::new();
+        header_bar.add_css_class("sumo-headerbar");
 
         let view_stack = adw::ViewStack::new();
         view_stack.set_hexpand(true);
@@ -252,18 +260,47 @@ impl MainWindow {
             "emblem-system-symbolic",
         );
 
-        let view_switcher = adw::ViewSwitcher::new();
-        view_switcher.set_policy(adw::ViewSwitcherPolicy::Wide);
-        view_switcher.set_stack(Some(&view_stack));
-        header_bar.set_title_widget(Some(&view_switcher));
+        let nav_pill = {
+            let stack_weak = view_stack.downgrade();
+            GlassNavPill::new(
+                &[
+                    ("library", t("nav.library", locale), "view-grid-symbolic"),
+                    (
+                        "timer",
+                        t("nav.timer", locale),
+                        "preferences-system-time-symbolic",
+                    ),
+                    ("smart", t("nav.smartCube", locale), "bluetooth-symbolic"),
+                    (
+                        "settings",
+                        t("nav.settings", locale),
+                        "emblem-system-symbolic",
+                    ),
+                ],
+                Rc::new(move |page_id| {
+                    if let Some(stack) = stack_weak.upgrade() {
+                        stack.set_visible_child_name(page_id);
+                    }
+                }),
+            )
+        };
+        header_bar.set_title_widget(Some(&nav_pill.widget()));
 
-        // Left header controls: Search (Ctrl+K) + Quick Light/Dark toggle.
+        // Left floating glass capsule: Search (Ctrl+K) + Quick Light/Dark toggle.
+        let left_capsule = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
+        left_capsule.add_css_class("sumo-glass-capsule");
+        left_capsule.set_valign(gtk4::Align::Center);
+
         let search_btn = gtk4::Button::from_icon_name("system-search-symbolic");
+        search_btn.add_css_class("flat");
+        search_btn.add_css_class("sumo-capsule-btn");
         search_btn.set_tooltip_text(Some(&search_tooltip(locale)));
         search_btn.set_action_name(Some("win.search"));
-        header_bar.pack_start(&search_btn);
+        left_capsule.append(&search_btn);
 
         let theme_btn = gtk4::Button::from_icon_name(theme_icon_name(initial_cfg.theme_mode));
+        theme_btn.add_css_class("flat");
+        theme_btn.add_css_class("sumo-capsule-btn");
         theme_btn.set_tooltip_text(Some(theme_tooltip(initial_cfg.theme_mode, locale)));
         {
             let state_clone = state.clone();
@@ -271,15 +308,23 @@ impl MainWindow {
                 state_clone.toggle_theme_mode();
             });
         }
-        header_bar.pack_start(&theme_btn);
+        left_capsule.append(&theme_btn);
+        header_bar.pack_start(&left_capsule);
 
-        // Right header menu: Search, Language toggle, About dialog.
+        // Right floating glass capsule: Primary app menu.
+        let right_capsule = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
+        right_capsule.add_css_class("sumo-glass-capsule");
+        right_capsule.set_valign(gtk4::Align::Center);
+
         let menu_model = build_app_menu(locale);
         let menu_btn = gtk4::MenuButton::new();
+        menu_btn.add_css_class("flat");
+        menu_btn.add_css_class("sumo-capsule-btn");
         menu_btn.set_icon_name("open-menu-symbolic");
         menu_btn.set_menu_model(Some(&menu_model));
         menu_btn.set_primary(true);
-        header_bar.pack_end(&menu_btn);
+        right_capsule.append(&menu_btn);
+        header_bar.pack_end(&right_capsule);
 
         toolbar_view.add_top_bar(&header_bar);
         toolbar_view.set_content(Some(&view_stack));
@@ -364,12 +409,17 @@ impl MainWindow {
         }
         window.add_action(&about_action);
 
-        // Activate TimerView and SmartCubeView strictly when visible (0% idle CPU elsewhere).
+        // Activate TimerView and SmartCubeView strictly when visible (0% idle CPU elsewhere),
+        // and drive the floating GlassNavPill spring lens for every view switch (including Ctrl+K/Mascot).
         {
             let timer_clone = timer_view.clone();
             let smart_clone = smart_cube_view.clone();
+            let nav_clone = nav_pill.clone();
             view_stack.connect_visible_child_name_notify(move |stack| {
                 let name = stack.visible_child_name();
+                if let Some(page_id) = name.as_deref() {
+                    nav_clone.set_active_page(page_id, true);
+                }
                 let is_timer = name.as_deref() == Some("timer");
                 let is_smart = name.as_deref() == Some("smart");
                 timer_clone.set_active(is_timer);
@@ -458,12 +508,20 @@ impl MainWindow {
             let key_slot = Rc::clone(&last_3d_case_key);
             let mask_slot = Rc::clone(&last_stage_mask_auto);
             let mascot_clone = mascot_overlay.clone();
+            let nav_clone = nav_pill.clone();
 
             state.subscribe(move |event| {
                 match event {
                     StateEvent::ThemeChanged => {
                         let cfg = state_clone.config();
                         cube3d_clone.set_dark_mode(cfg.theme_mode.is_dark());
+                        if let Some(win) = win_weak.upgrade() {
+                            if cfg.theme_mode.is_dark() {
+                                win.add_css_class("sumo-dark");
+                            } else {
+                                win.remove_css_class("sumo-dark");
+                            }
+                        }
                     }
                     StateEvent::ConfigChanged => {
                         let cfg = state_clone.config();
@@ -513,6 +571,12 @@ impl MainWindow {
                 if let Some(page) = settings_weak.upgrade() {
                     page.set_title(Some(t("nav.settings", loc)));
                 }
+                nav_clone.set_labels(&[
+                    ("library", t("nav.library", loc)),
+                    ("timer", t("nav.timer", loc)),
+                    ("smart", t("nav.smartCube", loc)),
+                    ("settings", t("nav.settings", loc)),
+                ]);
             })
         };
 

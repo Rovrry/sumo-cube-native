@@ -51,7 +51,8 @@ impl SidebarPane {
         let locale = state.config().locale;
         let root = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         root.add_css_class("sumo-sidebar");
-        root.set_size_request(228, -1);
+        root.set_overflow(gtk4::Overflow::Hidden);
+        root.set_size_request(238, -1);
         root.set_vexpand(true);
 
         // Top 2x2 / 3x3 / 4x4 segmented puzzle switcher

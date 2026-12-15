@@ -1,0 +1,34 @@
+/* SuMo Progressive GTK 4.22+ Liquid Glass Backdrop Blur Layer
+ * Loaded dynamically only when GTK >= 4.22 and reduce_transparency == false.
+ * Applied strictly to the Functional Layer (Apple HIG Liquid Glass discipline).
+ */
+
+.sumo-glass-capsule {
+    backdrop-filter: blur(22px) saturate(1.75) brightness(1.03);
+}
+
+window.sumo-dark .sumo-glass-capsule {
+    backdrop-filter: blur(22px) saturate(1.65) brightness(0.96);
+}
+
+.sumo-sidebar,
+.sumo-timer-sidebar {
+    backdrop-filter: blur(24px) saturate(1.65) brightness(1.02);
+}
+
+window.sumo-dark .sumo-sidebar,
+window.sumo-dark .sumo-timer-sidebar {
+    backdrop-filter: blur(24px) saturate(1.55) brightness(0.95);
+}
+
+.sumo-cube3d-hud {
+    backdrop-filter: blur(16px) saturate(1.55);
+}
+
+.sumo-mascot-fab {
+    backdrop-filter: blur(18px) saturate(1.60);
+}
+
+.sumo-glass-dialog {
+    backdrop-filter: blur(24px) saturate(1.60);
+}

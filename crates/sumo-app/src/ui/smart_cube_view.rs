@@ -705,24 +705,25 @@ impl SmartCubeView {
         paned.set_shrink_end_child(false);
 
         // Left Stage: 3D MagLev Viewport + 54-Sticker Cairo 2D Net
-        let left_stage = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
-        left_stage.set_size_request(340, -1);
-        left_stage.set_margin_top(10);
-        left_stage.set_margin_bottom(10);
-        left_stage.set_margin_start(12);
+        let left_stage = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+        left_stage.set_size_request(356, -1);
+        left_stage.set_margin_top(12);
+        left_stage.set_margin_bottom(16);
+        left_stage.set_margin_start(16);
         left_stage.set_margin_end(8);
         left_stage.set_hexpand(true);
         left_stage.set_vexpand(true);
 
         let stage_card = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
         stage_card.add_css_class("sumo-cube3d-slot");
+        stage_card.set_overflow(gtk4::Overflow::Hidden);
         stage_card.set_hexpand(true);
         stage_card.set_vexpand(true);
 
         let stage_hdr = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
-        stage_hdr.set_margin_top(8);
-        stage_hdr.set_margin_start(10);
-        stage_hdr.set_margin_end(10);
+        stage_hdr.set_margin_top(10);
+        stage_hdr.set_margin_start(12);
+        stage_hdr.set_margin_end(12);
 
         let stage_title_lbl = gtk4::Label::new(None);
         stage_title_lbl.add_css_class("sumo-section-title");
@@ -768,12 +769,12 @@ impl SmartCubeView {
         paned.set_start_child(Some(&left_stage));
 
         // Right Pane: StackSwitcher + Scrolled Stack (Live | WR Replay | Phone Gyro)
-        let right_col = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
+        let right_col = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
         right_col.set_size_request(360, -1);
-        right_col.set_margin_top(10);
-        right_col.set_margin_bottom(10);
+        right_col.set_margin_top(12);
+        right_col.set_margin_bottom(16);
         right_col.set_margin_start(8);
-        right_col.set_margin_end(12);
+        right_col.set_margin_end(16);
         right_col.set_hexpand(true);
         right_col.set_vexpand(true);
 

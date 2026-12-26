@@ -69,7 +69,7 @@ impl WorkbenchView {
         paned.set_shrink_start_child(false);
         paned.set_resize_end_child(false);
         paned.set_shrink_end_child(false);
-        paned.set_position(660);
+        paned.set_position(620);
 
         root.append(&paned);
 

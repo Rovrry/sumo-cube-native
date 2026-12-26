@@ -79,7 +79,7 @@ impl DetailPane {
         let root = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         root.add_css_class("sumo-canvas");
         root.add_css_class("sumo-detail-pane");
-        root.set_size_request(340, -1);
+        root.set_size_request(356, -1);
         root.set_vexpand(true);
 
         // Persistent 3D slot at top of detail pane (kept intact across refreshes)
@@ -87,10 +87,10 @@ impl DetailPane {
         cube3d_slot.add_css_class("sumo-cube3d-slot");
         cube3d_slot.set_overflow(gtk4::Overflow::Hidden);
         cube3d_slot.set_size_request(-1, 260);
-        cube3d_slot.set_margin_top(6);
-        cube3d_slot.set_margin_bottom(8);
+        cube3d_slot.set_margin_top(0);
+        cube3d_slot.set_margin_bottom(12);
         cube3d_slot.set_margin_start(12);
-        cube3d_slot.set_margin_end(12);
+        cube3d_slot.set_margin_end(16);
 
         let slot_placeholder = gtk4::Label::new(Some(tr(
             locale,
@@ -110,11 +110,11 @@ impl DetailPane {
         scroll.set_hexpand(true);
         scroll.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
 
-        let scroll_body = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
-        scroll_body.set_margin_top(6);
-        scroll_body.set_margin_bottom(16);
+        let scroll_body = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+        scroll_body.set_margin_top(2);
+        scroll_body.set_margin_bottom(20);
         scroll_body.set_margin_start(12);
-        scroll_body.set_margin_end(12);
+        scroll_body.set_margin_end(16);
 
         let empty_status = gtk4::Label::new(Some(tr(
             locale,
@@ -284,11 +284,11 @@ fn refresh_detail(inner: &Rc<DetailInner>) {
     );
     let stage_meta = get_stage_goal_meta(stage);
 
-    // 1. Header card (title, code, mastery, stage badge, edit case, 2D legend + "Edit Legend")
-    let header_card = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
+    // 1. Header card (title, code, mastery, stage badge, edit case, framed 2D legend + "Edit Legend")
+    let header_card = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
     header_card.add_css_class("sumo-card");
 
-    let top_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+    let top_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
     let legend_pic = gtk4::Picture::new();
     legend_pic.set_size_request(76, 76);
     legend_pic.set_can_shrink(true);
@@ -303,12 +303,20 @@ fn refresh_detail(inner: &Rc<DetailInner>) {
     );
     legend_pic.set_paintable(legend_tex.as_ref());
 
-    let legend_col = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
+    let legend_well = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    legend_well.add_css_class("sumo-legend-well");
+    legend_well.set_halign(gtk4::Align::Center);
+    legend_well.append(&legend_pic);
+
+    let legend_col = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
     legend_col.set_valign(gtk4::Align::Start);
-    legend_col.append(&legend_pic);
+    legend_col.set_halign(gtk4::Align::Center);
+    legend_col.append(&legend_well);
 
     let edit_legend_btn = gtk4::Button::with_label(tr(locale, "编辑图例", "Edit Legend"));
     edit_legend_btn.add_css_class("sumo-btn-ghost");
+    edit_legend_btn.add_css_class("sumo-mini-btn");
+    edit_legend_btn.set_halign(gtk4::Align::Center);
     {
         let inner_weak = Rc::downgrade(inner);
         edit_legend_btn.connect_clicked(move |_| {

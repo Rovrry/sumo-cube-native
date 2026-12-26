@@ -106,12 +106,12 @@ impl StateGridPane {
         root.set_vexpand(true);
 
         // Top toolbar container (top padding clears floating HeaderBar capsules)
-        let toolbar = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
+        let toolbar = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
         toolbar.add_css_class("sumo-grid-toolbar");
         toolbar.set_margin_top(0);
-        toolbar.set_margin_bottom(8);
-        toolbar.set_margin_start(12);
-        toolbar.set_margin_end(12);
+        toolbar.set_margin_bottom(4);
+        toolbar.set_margin_start(16);
+        toolbar.set_margin_end(16);
 
         // Row 1a: Search filter + "+ New Case"
         let row1_search = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
@@ -716,13 +716,15 @@ fn build_filtered_models(
 
 /// Builds the reusable card widget tree once inside `SignalListItemFactory::setup`.
 fn build_card_widget_skeleton() -> gtk4::Box {
-    let card = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+    let card = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
     card.add_css_class("sumo-card");
     card.add_css_class("sumo-card-comfortable");
 
     let top_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
     let code_lbl = gtk4::Label::new(None);
     code_lbl.add_css_class("sumo-pill");
+    code_lbl.add_css_class("sumo-card-code");
+    code_lbl.set_single_line_mode(true);
     code_lbl.set_halign(gtk4::Align::Start);
 
     let spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
@@ -731,6 +733,7 @@ fn build_card_widget_skeleton() -> gtk4::Box {
     let mastered_lbl = gtk4::Label::new(None);
     mastered_lbl.add_css_class("sumo-pill");
     mastered_lbl.add_css_class("sumo-badge-success");
+    mastered_lbl.set_single_line_mode(true);
     mastered_lbl.set_halign(gtk4::Align::End);
 
     top_row.append(&code_lbl);
@@ -738,6 +741,7 @@ fn build_card_widget_skeleton() -> gtk4::Box {
     top_row.append(&mastered_lbl);
 
     let picture = gtk4::Picture::new();
+    picture.add_css_class("sumo-card-legend");
     picture.set_can_shrink(true);
     picture.set_content_fit(gtk4::ContentFit::Contain);
     picture.set_halign(gtk4::Align::Center);

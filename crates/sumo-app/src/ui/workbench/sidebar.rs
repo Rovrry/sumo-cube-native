@@ -59,7 +59,7 @@ impl SidebarPane {
         let mode_wrap = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
         mode_wrap.add_css_class("sumo-segmented");
         mode_wrap.set_margin_top(12);
-        mode_wrap.set_margin_bottom(10);
+        mode_wrap.set_margin_bottom(12);
         mode_wrap.set_margin_start(12);
         mode_wrap.set_margin_end(12);
         mode_wrap.set_homogeneous(true);
@@ -92,9 +92,9 @@ impl SidebarPane {
 
         let content = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
         content.set_margin_top(4);
-        content.set_margin_bottom(14);
-        content.set_margin_start(10);
-        content.set_margin_end(10);
+        content.set_margin_bottom(16);
+        content.set_margin_start(12);
+        content.set_margin_end(12);
 
         // Modules section header
         let mod_hdr = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);

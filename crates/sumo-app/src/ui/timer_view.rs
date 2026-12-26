@@ -602,13 +602,13 @@ impl TimerView {
         body_split.set_vexpand(true);
 
         // Left Stage
-        let stage = gtk4::Box::new(gtk4::Orientation::Vertical, 14);
+        let stage = gtk4::Box::new(gtk4::Orientation::Vertical, 16);
         stage.set_hexpand(true);
         stage.set_vexpand(true);
-        stage.set_margin_top(16);
+        stage.set_margin_top(8);
         stage.set_margin_bottom(16);
-        stage.set_margin_start(18);
-        stage.set_margin_end(18);
+        stage.set_margin_start(16);
+        stage.set_margin_end(16);
 
         // Scramble Card
         let scramble_card = gtk4::Box::new(gtk4::Orientation::Vertical, 8);
@@ -723,17 +723,17 @@ impl TimerView {
         let sidebar = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
         sidebar.add_css_class("sumo-timer-sidebar");
         sidebar.set_overflow(gtk4::Overflow::Hidden);
-        sidebar.set_size_request(340, -1);
+        sidebar.set_size_request(344, -1);
         sidebar.set_vexpand(true);
-        sidebar.set_margin_top(12);
-        sidebar.set_margin_bottom(14);
-        sidebar.set_margin_end(14);
+        sidebar.set_margin_top(8);
+        sidebar.set_margin_bottom(16);
+        sidebar.set_margin_end(16);
 
         let sidebar_inner = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
-        sidebar_inner.set_margin_top(14);
-        sidebar_inner.set_margin_bottom(14);
-        sidebar_inner.set_margin_start(14);
-        sidebar_inner.set_margin_end(14);
+        sidebar_inner.set_margin_top(16);
+        sidebar_inner.set_margin_bottom(16);
+        sidebar_inner.set_margin_start(16);
+        sidebar_inner.set_margin_end(16);
         sidebar_inner.set_vexpand(true);
 
         // Stats Grid (Count, Best, Ao5, Ao12, Mean)

@@ -115,11 +115,11 @@ pub fn open_search_dialog(
     header.set_show_end_title_buttons(true);
     toolbar.add_top_bar(&header);
 
-    let root = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
-    root.set_margin_top(10);
-    root.set_margin_bottom(14);
-    root.set_margin_start(14);
-    root.set_margin_end(14);
+    let root = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+    root.set_margin_top(12);
+    root.set_margin_bottom(16);
+    root.set_margin_start(16);
+    root.set_margin_end(16);
 
     // Search input + Scope toggle
     let search_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);

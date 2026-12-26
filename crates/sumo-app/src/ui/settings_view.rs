@@ -135,13 +135,13 @@ impl SettingsView {
         root.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
 
         let clamp = adw::Clamp::new();
-        clamp.set_maximum_size(820);
-        clamp.set_margin_top(14);
-        clamp.set_margin_bottom(28);
-        clamp.set_margin_start(20);
-        clamp.set_margin_end(20);
+        clamp.set_maximum_size(840);
+        clamp.set_margin_top(12);
+        clamp.set_margin_bottom(32);
+        clamp.set_margin_start(24);
+        clamp.set_margin_end(24);
 
-        let content_box = gtk4::Box::new(gtk4::Orientation::Vertical, 16);
+        let content_box = gtk4::Box::new(gtk4::Orientation::Vertical, 20);
         clamp.set_child(Some(&content_box));
         root.set_child(Some(&clamp));
 
@@ -628,10 +628,10 @@ fn sync_dynamic_toggles(inner: &Rc<SettingsInner>, cfg: &crate::config::AppConfi
 }
 
 fn build_pref_group(title: &str, subtitle: Option<&str>) -> gtk4::Box {
-    let group = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+    let group = gtk4::Box::new(gtk4::Orientation::Vertical, 14);
     group.add_css_class("sumo-pref-group");
 
-    let hdr = gtk4::Box::new(gtk4::Orientation::Vertical, 3);
+    let hdr = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
     let t_lbl = gtk4::Label::new(Some(title));
     t_lbl.add_css_class("title-4");
     t_lbl.set_xalign(0.0);
